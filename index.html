@@ -1,0 +1,1936 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>VALORANT 線代專題：雙視角 3D 投影與爆頭判定實驗室</title>
+<meta name="description" content="互動式線性代數教學網站：透過 VALORANT 第一人稱與上帝視角雙畫面，即時拆解 3D 透視投影、射線與平面求交、法向量外積與 Headbox UV 邊界判定。">
+<meta property="og:title" content="VALORANT 線代專題：3D 投影與爆頭判定實驗室">
+<meta property="og:description" content="互動式雙視角 3D 射線判定模擬器，線上體驗透視投影、正交投影、AABB 與 OBB 爆頭數學原理。">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%230b1219'/><path d='M12 16h12l16 24V16h12v32H40L24 24v24H12z' fill='%23ff4655'/></svg>">
+<style>
+  :root {
+    --bg: #0b1219;
+    --panel: #131e29;
+    --panel-alt: #0e161f;
+    --border: #263647;
+    --red: #ff4655;
+    --cyan: #38bdf8;
+    --emerald: #34d399;
+    --amber: #fbbf24;
+    --text: #ece8e1;
+    --muted: #8b9bb4;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', 'Noto Sans TC', system-ui, sans-serif; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); }
+  body { display: flex; flex-direction: column; min-height: 100vh; overflow: hidden; }
+
+  header {
+    background: #101922;
+    border-bottom: 2px solid var(--red);
+    padding: 10px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px 16px;
+    z-index: 20;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  header h1 { font-size: 16px; letter-spacing: 0.4px; display: flex; align-items: center; gap: 8px; }
+  .badge { background: var(--red); color: #fff; font-size: 11px; padding: 2px 8px; border-radius: 3px; font-weight: 800; letter-spacing: 0.5px; }
+  .stats-pill {
+    font-size: 11.5px; color: var(--muted); background: #162331;
+    border: 1px solid var(--border); padding: 3px 9px; border-radius: 999px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .stats-pill b { color: var(--emerald); }
+
+  .controls-bar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; font-size: 12.5px; }
+  .controls-bar label { display: flex; align-items: center; gap: 6px; color: var(--muted); white-space: nowrap; }
+  input[type=range] { width: 100px; accent-color: var(--red); cursor: pointer; }
+  .btn-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .btn {
+    background: #1d2b3a; color: var(--text); border: 1px solid var(--border);
+    padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: 600;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .btn:hover { background: #26394d; border-color: #3a526b; }
+  .btn.active { background: var(--cyan); color: #09131c; border-color: var(--cyan); }
+  .btn.accent { border-color: rgba(255, 70, 85, 0.55); color: #ffb4ba; }
+  .btn.accent:hover { background: var(--red); color: #fff; border-color: var(--red); }
+
+  .demo-bar {
+    background: #0d1620;
+    border-bottom: 1px solid var(--border);
+    padding: 6px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .demo-bar-left { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--muted); }
+  .demo-btn {
+    background: #14212e; color: #cbd5e1; border: 1px solid #243648;
+    padding: 3px 9px; border-radius: 4px; cursor: pointer; font-size: 11.5px;
+    transition: all 0.15s;
+  }
+  .demo-btn:hover { border-color: var(--cyan); color: #fff; background: #1a2c3d; }
+
+  .split-container { display: flex; flex: 1; min-height: 0; overflow: hidden; }
+  .pane { flex: 1; display: flex; flex-direction: column; border-right: 1px solid var(--border); position: relative; min-width: 0; min-height: 0; }
+  .pane:last-child { border-right: none; }
+  .pane-header {
+    background: #152230; padding: 7px 14px; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    font-size: 12.5px; font-weight: 700;
+  }
+  .pane-tag { font-size: 11px; padding: 2px 7px; border-radius: 3px; background: #223447; color: var(--cyan); white-space: nowrap; }
+  .canvas-box { flex: 1; position: relative; overflow: hidden; min-height: 220px; touch-action: none; }
+  canvas { width: 100%; height: 100%; display: block; }
+  #fpsCanvas { cursor: none; background: radial-gradient(circle at center, #182635 0%, #0c141d 100%); }
+  #godCanvas { cursor: grab; background: #0a1017; }
+  #godCanvas.dragging { cursor: grabbing; }
+
+  .result-banner {
+    position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+    padding: 6px 18px; border-radius: 4px; font-weight: 800; font-size: 14px; letter-spacing: 0.8px;
+    pointer-events: none; z-index: 10; display: none; white-space: nowrap;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  }
+  .hint-overlay {
+    position: absolute; bottom: 10px; left: 12px; right: 12px;
+    width: fit-content; max-width: calc(100% - 24px);
+    background: rgba(11, 18, 25, 0.86);
+    border: 1px solid var(--border); padding: 5px 10px; border-radius: 4px;
+    font-size: 11px; color: var(--muted); pointer-events: none;
+  }
+
+  .bottom-deck {
+    min-height: 175px; background: var(--panel); border-top: 1px solid var(--border);
+    display: grid; grid-template-columns: 1.1fr 1.2fr 1fr; gap: 12px; padding: 12px 16px;
+  }
+  .info-card {
+    background: var(--panel-alt); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px;
+    display: flex; flex-direction: column; justify-content: space-between; font-size: 12px;
+  }
+  .info-card h4 { color: var(--cyan); font-size: 12px; margin-bottom: 6px; border-bottom: 1px solid #1e2d3d; padding-bottom: 4px; }
+  .math-line { font-family: 'Consolas', 'Courier New', monospace; font-size: 11.5px; line-height: 1.55; color: #cbd5e1; }
+  .hl-green { color: var(--emerald); font-weight: bold; }
+  .hl-red { color: var(--red); font-weight: bold; }
+  .hl-amber { color: var(--amber); font-weight: bold; }
+  #uvCanvas { width: 120px; height: 120px; flex-shrink: 0; background: #091017; border: 1px solid #263647; border-radius: 4px; align-self: center; }
+
+  /* Modal for math guide */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(4, 9, 15, 0.78);
+    display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--panel); border: 1px solid var(--border); border-top: 3px solid var(--red);
+    border-radius: 8px; max-width: 640px; width: 100%; max-height: 86vh; overflow-y: auto;
+    padding: 20px 22px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+  }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .modal-header h2 { font-size: 16px; color: #fff; }
+  .modal-close { background: none; border: none; color: var(--muted); font-size: 22px; cursor: pointer; line-height: 1; }
+  .modal-close:hover { color: #fff; }
+  .modal-body { font-size: 13px; line-height: 1.7; color: #cbd5e1; display: flex; flex-direction: column; gap: 12px; }
+  .modal-section { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; }
+  .modal-section h3 { font-size: 13px; color: var(--cyan); margin-bottom: 4px; }
+  .modal-section code { background: #172534; padding: 1px 5px; border-radius: 3px; color: var(--amber); font-family: 'Consolas', monospace; }
+
+  /* Responsive layout for tablets / mobile / narrow projector windows */
+  @media (max-width: 960px) {
+    body { overflow-y: auto; height: auto; }
+    .split-container { flex-direction: column; overflow: visible; }
+    .pane { border-right: none; border-bottom: 1px solid var(--border); }
+    .canvas-box { height: 340px; }
+    #fpsCanvas { cursor: crosshair; }
+    .bottom-deck { grid-template-columns: 1fr; height: auto; }
+  }
+
+  /* ===== Top View Switcher Nav ===== */
+  .top-nav {
+    background: #091017;
+    border-bottom: 1px solid var(--border);
+    padding: 7px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    z-index: 40;
+    flex-shrink: 0;
+  }
+  .top-nav-title {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 13.5px; font-weight: 700; color: #e2e8f0; letter-spacing: 0.4px;
+  }
+  .top-nav-tabs { display: flex; gap: 8px; align-items: center; }
+  .nav-tab {
+    background: #13202e; color: #cbd5e1; border: 1px solid var(--border);
+    padding: 6px 14px; border-radius: 5px; cursor: pointer;
+    font-size: 12.5px; font-weight: 700; transition: all 0.15s;
+  }
+  .nav-tab:hover { background: #1c2f42; color: #fff; }
+  .nav-tab.active { background: var(--cyan); color: #07121b; border-color: var(--cyan); }
+  .nav-tab.lab-cta.active { background: var(--red); color: #fff; border-color: var(--red); }
+
+  .view-section { display: none; flex: 1; min-height: 0; flex-direction: column; }
+  .view-section.active { display: flex; }
+
+  /* ===== Presentation Slides Deck (Default Home Page) ===== */
+  #slidesView {
+    background: #0a1017;
+    position: relative;
+    overflow: hidden;
+  }
+  .slide-stage {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px 22px;
+    overflow-y: auto;
+  }
+  .slide {
+    display: none;
+    width: 100%;
+    max-width: 1220px;
+    min-height: 580px;
+    aspect-ratio: 16 / 9;
+    background: #0d1520;
+    border: 1px solid #1e3144;
+    border-radius: 8px;
+    padding: 28px 36px;
+    box-shadow: 0 20px 55px rgba(0, 0, 0, 0.55);
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+  }
+  .slide.active { display: flex; }
+
+  .slide-top {
+    display: flex; justify-content: space-between; align-items: baseline;
+    border-bottom: 2px solid var(--cyan); padding-bottom: 10px; margin-bottom: 18px;
+    gap: 12px;
+  }
+  .slide-top-left { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .slide-kicker { color: var(--emerald); font-family: 'Consolas', monospace; font-size: 13px; font-weight: 700; }
+  .slide-title { color: #ffffff; font-size: 25px; font-weight: 800; letter-spacing: 0.4px; }
+  .slide-num { color: var(--cyan); font-family: 'Consolas', monospace; font-size: 13px; font-weight: 700; white-space: nowrap; }
+
+  .slide-cover {
+    display: grid; grid-template-columns: 1.15fr 1fr; gap: 28px; align-items: center; flex: 1;
+  }
+  .cover-eyebrow {
+    color: var(--cyan); font-family: 'Consolas', monospace; font-size: 14px; font-weight: 700;
+    letter-spacing: 2px; margin-bottom: 14px;
+  }
+  .cover-title { font-size: 46px; line-height: 1.2; font-weight: 900; color: #fff; margin-bottom: 18px; }
+  .cover-desc { font-size: 15.5px; line-height: 1.75; color: #9fb0c7; margin-bottom: 26px; }
+  .cover-meta { font-size: 14.5px; line-height: 2; }
+  .cover-meta .lbl-green { color: var(--emerald); font-weight: 700; }
+  .cover-meta .lbl-cyan { color: var(--cyan); font-weight: 700; }
+  .cover-link-btn {
+    color: var(--amber); background: none; border: none; padding: 0; font-size: 14.5px;
+    cursor: pointer; text-decoration: underline; font-family: 'Consolas', monospace;
+  }
+  .cover-link-btn:hover { color: #fde68a; }
+  .cover-cta-row { margin-top: 22px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .cta-primary {
+    background: var(--red); color: #fff; border: none; padding: 10px 20px; border-radius: 5px;
+    font-size: 14px; font-weight: 800; cursor: pointer; letter-spacing: 0.5px;
+    transition: transform 0.12s, background 0.15s;
+  }
+  .cta-primary:hover { background: #ff5e6c; transform: translateY(-1px); }
+  .cta-secondary {
+    background: #162636; color: var(--cyan); border: 1px solid var(--cyan);
+    padding: 10px 18px; border-radius: 5px; font-size: 14px; font-weight: 700; cursor: pointer;
+  }
+  .cta-secondary:hover { background: #1e354b; }
+
+  .slide-2col {
+    display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; flex: 1; min-height: 0;
+  }
+  .slide-2col-eq {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 18px; flex: 1; min-height: 0;
+  }
+  .slide-panel {
+    background: #101b27; border: 1px solid #213448; border-radius: 6px;
+    padding: 16px 20px; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .slide-panel h3 {
+    color: var(--cyan); font-size: 16px; font-weight: 800; margin-bottom: 10px;
+  }
+  .slide-panel h3.em { color: var(--emerald); margin-top: 12px; }
+  .slide-panel h3.am { color: var(--amber); }
+  .slide-panel h3.rd { color: var(--red); }
+  .slide-list {
+    list-style: none; display: flex; flex-direction: column; gap: 8px;
+    font-size: 13.8px; line-height: 1.62; color: #cbd5e1;
+  }
+  .slide-list li strong { color: #f8fafc; }
+  .formula-box {
+    margin: 10px 0 4px; padding: 9px 12px; background: #0a121b;
+    border-left: 3px solid var(--amber); border-radius: 4px;
+    font-family: 'Consolas', monospace; font-size: 13px; color: var(--amber); font-weight: 700;
+  }
+  .agenda-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 14px; flex: 1;
+  }
+  .agenda-card {
+    background: #101b27; border: 1px solid #213448; border-radius: 6px; padding: 16px 20px;
+  }
+  .agenda-card h3 { font-size: 16px; margin-bottom: 10px; font-weight: 800; }
+  .agenda-note {
+    margin-top: 12px; font-size: 13px; line-height: 1.6; color: #a8b9cf;
+  }
+  .agenda-note b { color: var(--emerald); }
+
+  .diagram-panel {
+    background: #0a1119; border: 1px solid #213448; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center; padding: 12px;
+  }
+  .diagram-panel svg { width: 100%; height: 100%; max-height: 410px; }
+
+  .summary-table-wrap { flex: 1; overflow-y: auto; }
+  .summary-table {
+    width: 100%; border-collapse: collapse; font-size: 12px; line-height: 1.45;
+  }
+  .summary-table th {
+    background: #152536; color: var(--cyan); text-align: left;
+    padding: 7px 9px; border: 1px solid #23374c; font-weight: 800;
+  }
+  .summary-table td {
+    padding: 6px 9px; border: 1px solid #1d2f42; color: #cbd5e1; vertical-align: top;
+  }
+  .summary-table tr:nth-child(even) td { background: #0f1a25; }
+  .summary-table td.col-stage { color: #f8fafc; font-weight: 700; white-space: nowrap; }
+  .summary-table td.col-math { font-family: 'Consolas', monospace; color: var(--amber); font-size: 11.5px; }
+  .summary-table td.col-method { color: var(--emerald); }
+
+  .slide-controls {
+    background: #0d1620;
+    border-top: 1px solid var(--border);
+    padding: 8px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .slide-nav-btns { display: flex; align-items: center; gap: 8px; }
+  .slide-dots { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+  .slide-dot {
+    width: 26px; height: 24px; border-radius: 4px; border: 1px solid var(--border);
+    background: #13202e; color: var(--muted); font-size: 11px; font-weight: 700;
+    cursor: pointer; font-family: 'Consolas', monospace;
+  }
+  .slide-dot:hover { border-color: var(--cyan); color: #fff; }
+  .slide-dot.active { background: var(--cyan); color: #07121b; border-color: var(--cyan); }
+
+  @media (max-width: 960px) {
+    .slide { aspect-ratio: auto; min-height: auto; padding: 18px; }
+    .slide-cover, .slide-2col, .slide-2col-eq, .agenda-grid { grid-template-columns: 1fr; }
+    .cover-title { font-size: 30px; }
+    .slide-title { font-size: 19px; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="top-nav">
+  <div class="top-nav-title">
+    <span class="badge">VALORANT</span>
+    <span>遊戲畫面與技能彈道的 3D 投影判定</span>
+  </div>
+  <div class="top-nav-tabs">
+    <button class="nav-tab active" id="tabSlides" onclick="switchView('slides')">📑 專題簡報 (12 頁)</button>
+    <button class="nav-tab lab-cta" id="tabLab" onclick="switchView('lab')">🎯 3D 互動實驗室 Demo</button>
+  </div>
+</nav>
+
+<!-- ===== DEFAULT HOME VIEW: 12-SLIDE PRESENTATION DECK ===== -->
+<section id="slidesView" class="view-section active">
+  <div class="slide-stage" id="slideStage">
+
+    <!-- SLIDE 01 -->
+    <article class="slide active" data-slide="1">
+      <div class="slide-cover">
+        <div>
+          <div class="cover-eyebrow">LINEAR ALGEBRA IN GAMES // X · Y · Z</div>
+          <h2 class="cover-title">遊戲畫面與技能彈道的<br>3D 投影判定</h2>
+          <p class="cover-desc">以《VALORANT 特戰英豪》為核心範例——拆解齊次透視投影、正交旋轉矩陣、向量內外積與 Hitscan 爆頭判定背後的幾何與算力優化原理。</p>
+          <div class="cover-meta">
+            <div><span class="lbl-green">專題組員：</span><strong style="color:#fff">張維哲　官胤帆　李拓樸</strong></div>
+            <div><span class="lbl-cyan">互動實驗室：</span><button class="cover-link-btn" onclick="switchView('lab')">https://metrointaiwan.github.io/linear_algebra_valorant/</button></div>
+          </div>
+          <div class="cover-cta-row">
+            <button class="cta-primary" onclick="switchView('lab')">🎯 立即進入 3D 互動實驗室 Demo</button>
+            <button class="cta-secondary" onclick="goSlide(2)">開始閱讀簡報 (SLIDE 02) →</button>
+          </div>
+        </div>
+        <div class="diagram-panel" style="background:transparent; border:none;">
+          <svg viewBox="0 0 460 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <line x1="48" y1="155" x2="415" y2="28" stroke="#334b63" stroke-width="1.5" stroke-dasharray="5 5"/>
+            <line x1="48" y1="155" x2="415" y2="282" stroke="#334b63" stroke-width="1.5" stroke-dasharray="5 5"/>
+            <line x1="415" y1="28" x2="415" y2="282" stroke="#334b63" stroke-width="1.5" stroke-dasharray="5 5"/>
+            <line x1="122" y1="108" x2="122" y2="202" stroke="#38bdf8" stroke-width="2.5"/>
+            <text x="122" y="96" fill="#38bdf8" font-size="12" text-anchor="middle" font-family="Segoe UI, sans-serif">2D Screen</text>
+            <!-- OBB Headbox -->
+            <rect x="330" y="106" width="52" height="72" fill="rgba(255,70,85,0.16)" stroke="#ff4655" stroke-width="2.2"/>
+            <rect x="344" y="94" width="52" height="72" fill="none" stroke="#ff4655" stroke-width="1.6" stroke-dasharray="4 3"/>
+            <line x1="330" y1="106" x2="344" y2="94" stroke="#ff4655" stroke-width="1.8"/>
+            <line x1="382" y1="106" x2="396" y2="94" stroke="#ff4655" stroke-width="1.8"/>
+            <line x1="330" y1="178" x2="344" y2="166" stroke="#ff4655" stroke-width="1.8"/>
+            <line x1="382" y1="178" x2="396" y2="166" stroke="#ff4655" stroke-width="1.8"/>
+            <text x="364" y="202" fill="#ff4655" font-size="12" text-anchor="middle" font-family="Segoe UI, sans-serif">OBB Headbox</text>
+            <!-- Ray -->
+            <line x1="48" y1="155" x2="322" y2="142" stroke="#fbbf24" stroke-width="2.8"/>
+            <polygon points="330,142 318,136 319,148" fill="#fbbf24"/>
+            <text x="208" y="132" fill="#fbbf24" font-size="12.5" font-family="Consolas, monospace">p(t) = o + t d̂</text>
+            <!-- Normal -->
+            <line x1="330" y1="142" x2="275" y2="136" stroke="#34d399" stroke-width="2.6"/>
+            <polygon points="267,135 279,130 278,142" fill="#34d399"/>
+            <text x="292" y="122" fill="#34d399" font-size="12" font-family="Consolas, monospace">n = a × b</text>
+            <!-- Points -->
+            <circle cx="48" cy="155" r="7" fill="#38bdf8"/>
+            <text x="48" y="182" fill="#38bdf8" font-size="12" text-anchor="middle" font-family="Consolas, monospace">Camera O(0,0,0)</text>
+            <circle cx="330" cy="142" r="6" fill="#34d399"/>
+          </svg>
+        </div>
+      </div>
+    </article>
+
+    <!-- SLIDE 02 -->
+    <article class="slide" data-slide="2">
+      <div class="slide-top">
+        <div class="slide-top-left">
+          <span class="slide-kicker">[AGENDA &amp; SCOPE]</span>
+          <h2 class="slide-title">報告目錄與專題情境設定</h2>
+        </div>
+        <span class="slide-num">SLIDE 02 / 12</span>
+      </div>
+      <div class="agenda-grid">
+        <div class="agenda-card">
+          <h3 style="color:var(--cyan)">MODULE 01　視野與 3D → 2D 透視成像</h3>
+          <ul class="slide-list">
+            <li>• 2D 視野與閃光彈致盲判定（正規化向量內積 cos θ）</li>
+            <li>• 齊次座標 (x, y, z, w) 與透視投影矩陣（近大遠小原理）</li>
+            <li>• 正交投影（小地圖）與透視投影（主視角）之矩陣對比</li>
+          </ul>
+        </div>
+        <div class="agenda-card">
+          <h3 style="color:var(--emerald)">MODULE 02　開槍反投影與 3D 頭箱命中判定</h3>
+          <ul class="slide-list">
+            <li>• 點擊滑鼠瞬間：2D 準心反投影為 3D 參數射線 p(t) = o + t·d̂</li>
+            <li>• 外積法向量 n = a × b 與平面求交距離 t（正面撞擊與距離衰減）</li>
+            <li>• 平面內框框邊界檢查：相對向量投影比例 u, v ∈ [0, 1]</li>
+          </ul>
+        </div>
+        <div class="agenda-card">
+          <h3 style="color:var(--amber)">MODULE 03　引擎算力優化與技能彈道延伸</h3>
+          <ul class="slide-list">
+            <li>• 兩階段碰撞檢測：動態重算 AABB 粗篩 + OBB 精算</li>
+            <li>• 正交旋轉矩陣逆向變換（R⁻¹ = Rᵀ）將斜 OBB 轉正免算外積</li>
+            <li>• 知識延伸：直線 Hitscan 槍械 vs. 重力拋射物與鏡射反彈</li>
+          </ul>
+        </div>
+        <div class="agenda-card">
+          <h3 style="color:var(--red)">MODULE 04　全專案線代總表、實機 Demo 與 Q&amp;A</h3>
+          <ul class="slide-list">
+            <li>• 彙整 11 項核心運算公式與對應線性代數方法速查總表</li>
+            <li>• 雙視角互動實驗室實機操作（左畫面射擊、右畫面 3D 檢驗）</li>
+            <li>• 核心 Q&amp;A：為何不直接把 3D 頭箱壓扁成 2D 矩形／多邊形來算？</li>
+          </ul>
+        </div>
+      </div>
+      <div class="agenda-note">
+        <b>★ 本專題範例邊界設定：</b>為聚焦線性代數核心深度，本報告鎖定《VALORANT》單發精準武器「神射（Sheriff）」瞄準敵人「頭部碰撞箱（Headbox）」之單一射擊情境，暫不討論身體四肢部位或穿牆一箭雙鵰。
+      </div>
+    </article>
+
+    <!-- SLIDE 03 -->
+    <article class="slide" data-slide="3">
+      <div class="slide-top">
+        <div class="slide-top-left">
+          <span class="slide-kicker">[MODULE 01 · 視野與成像]</span>
+          <h2 class="slide-title">2D 視野夾角與向量內積判定</h2>
+        </div>
+        <span class="slide-num">SLIDE 03 / 12</span>
+      </div>
+      <div class="slide-2col">
+        <div class="slide-panel">
+          <div>
+            <h3>◆ 核心原理：歐幾里得範數正規化與向量內積</h3>
+            <ul class="slide-list">
+              <li>• <strong>向量正規化：</strong>將方向向量除以自身長度（‖v‖ = √(x²+y²+z²)），得到長度為 1 的單位向量，排除距離遠近對數值的干擾。</li>
+              <li>• <strong>內積即夾角餘弦：</strong>兩單位向量內積 f̂ · ê = cos θ。夾角 θ 越小，內積數值越接近 1；夾角大於 90° 時內積轉為負數。</li>
+              <li>• <strong>免算反三角函數：</strong>電腦無需執行高耗能的 arccos 反推角度，直接比對內積純量大小即可秒判方向關係。</li>
+            </ul>
+            <div class="formula-box">▶ 核心公式： f̂ = f / ||f|| , &nbsp; f̂ · ê = cos(θ)</div>
+          </div>
+          <div>
+            <h3 class="em">VALORANT 實戰範例：準心朝向與閃光彈致盲（背閃操作）</h3>
+            <ul class="slide-list">
+              <li>▸ <strong>全白判定：</strong>當 f̂ · ê ≥ cos(45°) ≈ 0.707，閃光彈位於視野正前方，觸發完整致盲（Full Blind）。</li>
+              <li>▸ <strong>半白判定：</strong>當 0 &lt; f̂ · ê &lt; 0.707，閃光彈位於螢幕邊緣餘光，致盲時間大幅縮短。</li>
+              <li>▸ <strong>職業背閃技巧：</strong>玩家快速甩滑鼠轉身使 f̂ · ê ≤ 0（夾角 ≥ 90°），閃光彈落在視線盲區，成功躲避致盲。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="diagram-panel">
+          <svg viewBox="0 0 420 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <text x="210" y="22" fill="#cbd5e1" font-size="13" text-anchor="middle" font-weight="bold">Dot Product: f̂ · ê = cos(θ) Flash Blind Check</text>
+            <!-- Grid -->
+            <rect x="40" y="38" width="350" height="250" fill="#0d1722" stroke="#1e3144"/>
+            <line x1="175" y1="38" x2="175" y2="288" stroke="#64748b" stroke-dasharray="3 3"/>
+            <line x1="40" y1="163" x2="390" y2="163" stroke="#1e3144"/>
+            <!-- Half blind & Full blind cones -->
+            <path d="M175 163 L275 63 A141 141 0 0 1 275 263 Z" fill="rgba(255,70,85,0.22)" stroke="#ff4655" stroke-width="2"/>
+            <path d="M175 163 L175 45 L275 63 Z" fill="rgba(251,191,36,0.08)"/>
+            <path d="M175 163 L175 280 L275 263 Z" fill="rgba(251,191,36,0.08)"/>
+            <line x1="175" y1="163" x2="275" y2="63" stroke="#fbbf24" stroke-dasharray="5 4"/>
+            <line x1="175" y1="163" x2="275" y2="263" stroke="#fbbf24" stroke-dasharray="5 4"/>
+            <!-- View vector f -->
+            <line x1="175" y1="163" x2="285" y2="163" stroke="#34d399" stroke-width="3"/>
+            <polygon points="294,163 282,157 282,169" fill="#34d399"/>
+            <text x="255" y="182" fill="#34d399" font-size="12" font-weight="bold">f̂ (View)</text>
+            <!-- Flash vector e (Full Blind) -->
+            <line x1="175" y1="163" x2="272" y2="122" stroke="#38bdf8" stroke-width="2.5"/>
+            <circle cx="280" cy="119" r="6" fill="#ff4655"/>
+            <text x="292" y="114" fill="#ff4655" font-size="11" font-weight="bold">Flash ê (cos θ &gt; 0.707)</text>
+            <text x="292" y="128" fill="#ff4655" font-size="11">FULL BLIND</text>
+            <!-- Dodged flash -->
+            <line x1="175" y1="163" x2="108" y2="112" stroke="#38bdf8" stroke-width="2" stroke-dasharray="5 4"/>
+            <circle cx="102" cy="108" r="6" fill="#38bdf8"/>
+            <text x="58" y="88" fill="#38bdf8" font-size="11">Back (f̂·ê &lt; 0)</text>
+            <text x="64" y="102" fill="#38bdf8" font-size="11" font-weight="bold">DODGED</text>
+            <circle cx="175" cy="163" r="5" fill="#34d399"/>
+          </svg>
+        </div>
+      </div>
+    </article>
+
+    <!-- SLIDE 04 -->
+    <article class="slide" data-slide="4">
+      <div class="slide-top">
+        <div class="slide-top-left">
+          <span class="slide-kicker">[MODULE 01 · 視野與成像]</span>
+          <h2 class="slide-title">3D 轉 2D：齊次矩陣與透視投影原理</h2>
+        </div>
+        <span class="slide-num">SLIDE 04 / 12</span>
+      </div>
+      <div class="slide-2col">
+        <div class="slide-panel">
+          <div>
+            <h3>◆ 核心原理：齊次座標 (x, y, z, w) 與透視除法</h3>
+            <ul class="slide-list">
+              <li>• <strong>為何升維成 4 維？：</strong>3D 平移是向量加法，無法寫成 3×3 矩陣乘法；引入第 4 分量 w=1 構成齊次座標，可將移動、旋轉與投影合併為單一 4×4 矩陣（MVP），GPU 僅需一次乘法大幅省算力。</li>
+              <li>• <strong>w 的幾何意義：</strong>w 為縮放分母。正交投影最後一列為 [0,0,0,1]（維持 w=1 不縮放）；透視投影則將深度 z 複製進 w（令 w = z）。</li>
+              <li>• <strong>透視除法：</strong>硬體最後強制執行 (x'/w, y'/w) = (x/z, y/z)，深度 z 越大座標除得越小，形成「近大遠小」。</li>
+            </ul>
+            <div class="formula-box">▶ 核心公式： (x', y', z', w)ᵀ = M_proj · (x, y, z, 1)ᵀ → (x'/w, y'/w)</div>
+          </div>
+          <div>
+            <h3 class="em">VALORANT 實戰範例：主視角頭箱縮小 vs. 左上角雷達小地圖</h3>
+            <ul class="slide-list">
+              <li>▸ <strong>主畫面（透視投影）：</strong>敵人站在 30m 處的深度 z 為 10m 處的 3 倍，投影到 2D 螢幕上的頭箱邊長縮小為 1/3，符合人眼立體感。</li>
+              <li>▸ <strong>小地圖（正交投影）：</strong>直接丟棄高度維度（det(P)=0 矩陣降維不可逆），確保地圖各點位比例精準不失真。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="diagram-panel">
+          <svg viewBox="0 0 420 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <text x="210" y="24" fill="#cbd5e1" font-size="13" text-anchor="middle" font-weight="bold">Perspective Division (x/w, y/w) Creates Depth Scale</text>
+            <!-- Rays to Near & Far -->
+            <line x1="42" y1="162" x2="215" y2="90" stroke="#34d399" stroke-width="1.6" stroke-dasharray="5 4"/>
+            <line x1="42" y1="162" x2="215" y2="234" stroke="#34d399" stroke-width="1.6" stroke-dasharray="5 4"/>
+            <line x1="42" y1="162" x2="365" y2="90" stroke="#ff4655" stroke-width="1.6" stroke-dasharray="5 4"/>
+            <line x1="42" y1="162" x2="365" y2="234" stroke="#ff4655" stroke-width="1.6" stroke-dasharray="5 4"/>
+            <!-- Screen plane -->
+            <line x1="128" y1="62" x2="128" y2="262" stroke="#cbd5e1" stroke-width="2"/>
+            <text x="128" y="52" fill="#cbd5e1" font-size="11.5" text-anchor="middle">Screen x' = x/z</text>
+            <!-- Projected heights on screen -->
+            <line x1="124" y1="126" x2="124" y2="198" stroke="#34d399" stroke-width="5"/>
+            <line x1="132" y1="143" x2="132" y2="181" stroke="#ff4655" stroke-width="5"/>
+            <!-- Near & Far objects (same 3D height) -->
+            <line x1="215" y1="90" x2="215" y2="234" stroke="#34d399" stroke-width="3.5"/>
+            <text x="215" y="78" fill="#34d399" font-size="12" text-anchor="middle">Near (z₁)</text>
+            <line x1="365" y1="90" x2="365" y2="234" stroke="#ff4655" stroke-width="3.5"/>
+            <text x="365" y="78" fill="#ff4655" font-size="12" text-anchor="middle">Far (z₂ &gt; z₁)</text>
+            <!-- Eye -->
+            <circle cx="42" cy="162" r="7" fill="#38bdf8"/>
+            <text x="46" y="186" fill="#38bdf8" font-size="11.5" text-anchor="middle">Eye (w=z)</text>
+            <text x="255" y="286" fill="#fbbf24" font-size="11.5" text-anchor="middle">Same 3D height → Far target shrinks on 2D screen!</text>
+          </svg>
+        </div>
+      </div>
+    </article>
+
+    <!-- SLIDE 05 -->
+    <article class="slide" data-slide="5">
+      <div class="slide-top">
+        <div class="slide-top-left">
+          <span class="slide-kicker">[MODULE 02 · 射線與命中判定]</span>
+          <h2 class="slide-title">開槍瞬間：2D 準心反投影成 3D 射線</h2>
+        </div>
+        <span class="slide-num">SLIDE 05 / 12</span>
+      </div>
+      <div class="slide-2col">
+        <div class="slide-panel">
+          <div>
+            <h3>◆ 核心原理：反矩陣逆向還原與直線參數式</h3>
+            <ul class="slide-list">
+              <li>• <strong>點擊反投影：</strong>玩家在 2D 螢幕準心 (x_2D, y_2D) 按下左鍵時，引擎將螢幕座標正規化至 [-1, 1]，依序乘上投影反矩陣與視角反矩陣，還原出 3D 空間射線。</li>
+              <li>• <strong>點與向量的區別：</strong>單獨看 o 為固定空間座標點（位置向量）；方向向量 d̂ 經正規化後無起點，僅代表前進方向。</li>
+              <li>• <strong>時間／距離參數 t：</strong>條件 t ≥ 0 確保子彈只往槍口前方飛行（排除 t &lt; 0 的背後目標）。</li>
+            </ul>
+            <div class="formula-box">▶ 核心公式： p(t) = o + t · d̂ &nbsp; (t ≥ 0, &nbsp; ||d̂|| = 1)</div>
+          </div>
+          <div>
+            <h3 class="em">VALORANT 實戰範例：神射（Sheriff）Hitscan 彈道發射</h3>
+            <ul class="slide-list">
+              <li>▸ <strong>槍口原點 o：</strong>FPS 遊戲為確保「指哪打哪」，射線起點 o 設於玩家眼睛攝影機座標，而非右下角槍管模型。</li>
+              <li>▸ <strong>純距離意義：</strong>因 ||d̂|| = 1，參數 t 的數值即精準等於「子彈飛行的真實公尺數」，直接決定後續傷害衰減。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="diagram-panel">
+          <svg viewBox="0 0 420 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <text x="210" y="26" fill="#cbd5e1" font-size="13" text-anchor="middle" font-weight="bold">Inverse Projection: 2D Click → 3D Ray p(t) = o + t·d̂</text>
+            <!-- 2D Screen Quad -->
+            <polygon points="122,95 162,72 162,212 122,235" fill="rgba(56,189,248,0.1)" stroke="#38bdf8" stroke-width="2"/>
+            <text x="145" y="64" fill="#34d399" font-size="12" text-anchor="middle">2D Crosshair (x, y)</text>
+            <!-- Ray -->
+            <line x1="48" y1="176" x2="368" y2="108" stroke="#fbbf24" stroke-width="3"/>
+            <polygon points="378,106 364,102 367,115" fill="#fbbf24"/>
+            <text x="265" y="114" fill="#fbbf24" font-size="12.5" font-family="Consolas, monospace">p(t) = o + t · d̂ (t ≥ 0)</text>
+            <!-- Unit d -->
+            <line x1="48" y1="176" x2="102" y2="164" stroke="#ff4655" stroke-width="3.5"/>
+            <polygon points="111,162 98,159 101,170" fill="#ff4655"/>
+            <text x="95" y="196" fill="#ff4655" font-size="11.5" text-anchor="middle">Unit d̂ (||d̂||=1)</text>
+            <!-- Origin & Screen intersection -->
+            <circle cx="48" cy="176" r="7" fill="#38bdf8"/>
+            <text x="48" y="200" fill="#38bdf8" font-size="11.5" text-anchor="middle">Origin o</text>
+            <text x="48" y="214" fill="#38bdf8" font-size="11" text-anchor="middle">(Player Eye)</text>
+            <circle cx="142" cy="156" r="5.5" fill="#34d399"/>
+          </svg>
+        </div>
+      </div>
+    </article>
+
+    <!-- SLIDE 06 -->
+    <article class="slide" data-slide="6">
+      <div class="slide-top">
+        <div class="slide-top-left">
+          <span class="slide-kicker">[MODULE 02 · 射線與命中判定]</span>
+          <h2 class="slide-title">外積法向量與平面求交：算出距離 t</h2>
+        </div>
+        <span class="slide-num">SLIDE 06 / 12</span>
+      </div>
+      <div class="slide-2col">
+        <div class="slide-panel">
+          <div>
+            <h3>◆ 核心原理：向量外積與超平面方程式求交</h3>
+            <ul class="slide-list">
+              <li>• <strong>外積求法向量：</strong>取頭箱某面兩條不平行邊向量 a, b，外積 n = a × b 必同時垂直於兩邊，朝向盒子外側。</li>
+              <li>• <strong>平面方程式：</strong>p₀ 為該面固定頂點，p 為平面任意點，位移向量 (p - p₀) 必與法向量垂直，故 n · (p - p₀) = 0。</li>
+              <li>• <strong>方向內積 n · d̂：</strong>n · d̂ &lt; 0 代表正面迎擊（有效）；= 0 代表平行面（分母為零跳過）；&gt; 0 代表從背面穿出。</li>
+            </ul>
+            <div class="formula-box">▶ 核心公式： n = a × b , &nbsp; t = [ n · (p₀ - o) ] / ( n · d̂ ) = (p - o) · d̂</div>
+          </div>
+          <div>
+            <h3 class="em">VALORANT 實戰範例：正面撞擊識別與 30m 傷害衰減計算</h3>
+            <ul class="slide-list">
+              <li>▸ <strong>多面貫穿取最近：</strong>子彈貫穿頭部會碰到「臉部正面 (t₁)」與「後腦背面 (t₂)」，引擎取正面且最小正值 t₁。</li>
+              <li>▸ <strong>純距離算傷害：</strong>交點 p 求出後，飛行距離 t = (p - o) · d̂。神射 t ≤ 30m 爆頭 159 傷害（一槍斃命）；t &gt; 30m 衰減為 145 傷害。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="diagram-panel">
+          <svg viewBox="0 0 420 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <text x="210" y="26" fill="#cbd5e1" font-size="13" text-anchor="middle" font-weight="bold">Cross Product Normal n &amp; Ray-Plane Distance t</text>
+            <!-- Plane face -->
+            <polygon points="245,95 340,62 340,218 245,250" fill="rgba(255,70,85,0.14)" stroke="#ff4655" stroke-width="2.2"/>
+            <!-- Edge vectors a and b -->
+            <line x1="245" y1="250" x2="332" y2="221" stroke="#38bdf8" stroke-width="2.6"/>
+            <polygon points="340,218 327,217 331,227" fill="#38bdf8"/>
+            <text x="295" y="252" fill="#38bdf8" font-size="12" font-weight="bold">a (e₁)</text>
+            <line x1="245" y1="250" x2="245" y2="104" stroke="#38bdf8" stroke-width="2.6"/>
+            <polygon points="245,95 240,107 250,107" fill="#38bdf8"/>
+            <text x="230" y="176" fill="#38bdf8" font-size="12" font-weight="bold">b</text>
+            <text x="228" y="266" fill="#cbd5e1" font-size="12">p₀</text>
+            <!-- Ray o -> p -->
+            <line x1="56" y1="205" x2="282" y2="158" stroke="#fbbf24" stroke-width="3"/>
+            <polygon points="291,156 278,153 280,164" fill="#fbbf24"/>
+            <circle cx="56" cy="205" r="6" fill="#fbbf24"/>
+            <text x="48" y="226" fill="#fbbf24" font-size="12">o</text>
+            <text x="165" y="200" fill="#fbbf24" font-size="11.5" text-anchor="middle">n · d̂ &lt; 0 (Front Hit)</text>
+            <text x="165" y="216" fill="#fbbf24" font-size="11.5" text-anchor="middle">t = (p - o) · d̂</text>
+            <!-- Normal n -->
+            <line x1="292" y1="156" x2="205" y2="136" stroke="#34d399" stroke-width="3"/>
+            <polygon points="196,134 209,131 206,142" fill="#34d399"/>
+            <text x="200" y="122" fill="#34d399" font-size="12.5" font-weight="bold">n = a × b</text>
+            <!-- Hit point p -->
+            <circle cx="292" cy="156" r="6.5" fill="#34d399"/>
+            <text x="304" y="152" fill="#34d399" font-size="13" font-weight="bold">p</text>
+          </svg>
+        </div>
+      </div>
+    </article>
+
+    <!-- SLIDE 07 -->
+    <article class="slide" data-slide="7">
+      <div class="slide-top">
+        <div class="slide-top-left">
+          <span class="slide-kicker">[MODULE 02 · 射線與命中判定]</span>
+          <h2 class="slide-title">框內邊界檢查：u, v ∈ [0, 1] 判定爆頭</h2>
+        </div>
+        <span class="slide-num">SLIDE 07 / 12</span>
+      </div>
+      <div class="slide-2col">
+        <div class="slide-panel">
+          <div>
+            <h3>◆ 核心原理：局部基底展開與正交投影比例</h3>
+            <ul class="slide-list">
+              <li>• <strong>為何還需檢驗？：</strong>平面方程式 n · (p - p₀) = 0 描述的是「無限延伸的平面」，擦過耳朵旁邊的空槍也會算出交點 p。</li>
+              <li>• <strong>建立局部基底：</strong>以頭箱正面左下角 p₀ 為局部原點，寬度邊向量為 e₁，高度邊向量為 e₂。</li>
+              <li>• <strong>正交投影求比例：</strong>將相對位移向量 (p - p₀) 分別正交投影到 e₁ 與 e₂ 上，算出座標比例 u 與 v。</li>
+            </ul>
+            <div class="formula-box">▶ 核心公式： u = (p - p₀)·e₁ / (e₁·e₁) ∈ [0, 1] , &nbsp; v = (p - p₀)·e₂ / (e₂·e₂) ∈ [0, 1]</div>
+          </div>
+          <div>
+            <h3 class="em">VALORANT 實戰範例：區分「爆頭擊殺」與「擦邊空槍（Whiff）」</h3>
+            <ul class="slide-list">
+              <li>▸ <strong>命中條件：</strong>必須同時滿足 0 ≤ u ≤ 1 且 0 ≤ v ≤ 1（含邊界壓線），代表落點確實位於頭部小方框內。</li>
+              <li>▸ <strong>未命中情境：</strong>若算出 u = 1.35 &gt; 1，代表子彈雖穿過臉部延伸平面，但實際上從敵人臉頰外側飛過，判定 Miss。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="diagram-panel">
+          <svg viewBox="0 0 420 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <text x="210" y="24" fill="#cbd5e1" font-size="13" text-anchor="middle" font-weight="bold">In-Box Projection Check: (p - p₀) onto e₁, e₂</text>
+            <!-- Infinite plane dashed -->
+            <rect x="40" y="54" width="340" height="232" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="6 4"/>
+            <text x="374" y="47" fill="#94a3b8" font-size="11" text-anchor="end">Infinite Plane: n·(p - p₀) = 0</text>
+            <!-- Headbox [0,1]x[0,1] -->
+            <rect x="122" y="102" width="136" height="136" fill="rgba(56,189,248,0.1)" stroke="#38bdf8" stroke-width="2.5"/>
+            <text x="190" y="256" fill="#38bdf8" font-size="12" text-anchor="middle">e₁ (Width)</text>
+            <text x="86" y="172" fill="#38bdf8" font-size="12" text-anchor="middle">e₂</text>
+            <text x="86" y="186" fill="#38bdf8" font-size="11" text-anchor="middle">(Height)</text>
+            <!-- p0 -->
+            <circle cx="122" cy="238" r="5" fill="#fff"/>
+            <text x="112" y="255" fill="#cbd5e1" font-size="11.5" text-anchor="middle">p₀(0,0)</text>
+            <!-- HIT point -->
+            <line x1="122" y1="238" x2="196" y2="162" stroke="#34d399" stroke-width="2" stroke-dasharray="3 3"/>
+            <circle cx="196" cy="162" r="6" fill="#34d399"/>
+            <text x="206" y="146" fill="#34d399" font-size="11.5" font-weight="bold">HIT: u=0.55, v=0.55</text>
+            <text x="206" y="160" fill="#34d399" font-size="11">0 ≤ u, v ≤ 1</text>
+            <!-- MISS point -->
+            <circle cx="308" cy="118" r="6" fill="#ff4655"/>
+            <text x="308" y="92" fill="#ff4655" font-size="11.5" text-anchor="middle" font-weight="bold">MISS: u=1.35 &gt; 1</text>
+            <text x="308" y="106" fill="#ff4655" font-size="11" text-anchor="middle">(Grazed Ear)</text>
+          </svg>
+        </div>
+      </div>
+    </article>
+
+    <!-- SLIDE 08 -->
+    <article class="slide" data-slide="8">
+      <div class="slide-top">
+        <div class="slide-top-left">
+          <span class="slide-kicker">[MODULE 03 · 算力優化與延伸]</span>
+          <h2 class="slide-title">算力優化：AABB 粗篩 + Rᵀ 轉置矩陣轉正 OBB</h2>
+        </div>
+        <span class="slide-num">SLIDE 08 / 12</span>
+      </div>
+      <div class="slide-2col">
+        <div class="slide-panel">
+          <div>
+            <h3>◆ 核心原理：動態包圍盒與正交矩陣逆向變換</h3>
+            <ul class="slide-list">
+              <li>• <strong>動態重算 AABB：</strong>敵人轉身 45° 時頭箱對角線變寬為 √2W，引擎抓取旋轉後 8 頂點極值重新撐大不旋轉 AABB 作為第一道粗篩。</li>
+              <li>• <strong>正交性質 R⁻¹ = Rᵀ：</strong>繞 Y 軸旋轉矩陣 R_y(θ) 滿足 RᵀR = I，求反矩陣完全無需高斯消去法，直接將行列轉置即可。</li>
+              <li>• <strong>逆向旋轉子彈：</strong>不轉盒子 8 頂點與 6 外積，改將射線起點 o 與方向 d̂ 乘上 Rᵀ（僅 2 次矩陣乘法），斜 OBB 瞬間變回擺正的盒子！</li>
+            </ul>
+            <div class="formula-box">▶ 核心公式： o_local = Rᵀ(o - c) , &nbsp; d̂_local = Rᵀd̂ , &nbsp; t = (±w - o_local,x) / d̂_local,x</div>
+          </div>
+          <div>
+            <h3 class="em">VALORANT 實戰範例：兩階段碰撞管線（大幅節省伺服器負載）</h3>
+            <ul class="slide-list">
+              <li>▸ <strong>第一階段（AABB）：</strong>準心偏離太遠連外圍大 AABB 都沒碰到，直接判定 Miss，省去所有後續運算。</li>
+              <li>▸ <strong>第二階段（Slab Method）：</strong>穿過 AABB 後將射線乘上 Rᵀ 轉入局部座標系，6 個面法向量變為標準軸，直接用單軸除法 t = (±w - o_x)/d_x 比大小完成精算。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="diagram-panel">
+          <svg viewBox="0 0 420 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Left side: World Space AABB + Rotated OBB -->
+            <text x="115" y="64" fill="#fbbf24" font-size="11.5" text-anchor="middle" font-weight="bold">1. World Space: AABB Rejects Miss</text>
+            <line x1="36" y1="88" x2="195" y2="115" stroke="#94a3b8" stroke-width="2"/>
+            <rect x="64" y="114" width="102" height="102" fill="none" stroke="#fbbf24" stroke-width="2" stroke-dasharray="6 4"/>
+            <polygon points="115,114 166,165 115,216 64,165" fill="rgba(255,70,85,0.18)" stroke="#ff4655" stroke-width="2.4"/>
+            <text x="115" y="246" fill="#ff4655" font-size="11.5" text-anchor="middle">Rotated OBB + Dynamic AABB</text>
+            <!-- Right side: Local Space Aligned -->
+            <text x="315" y="64" fill="#34d399" font-size="11.5" text-anchor="middle" font-weight="bold">2. Multiply Ray by Rᵀ → Aligned!</text>
+            <rect x="275" y="128" width="76" height="76" fill="rgba(52,211,153,0.14)" stroke="#34d399" stroke-width="2.4"/>
+            <line x1="238" y1="196" x2="380" y2="148" stroke="#38bdf8" stroke-width="2.6"/>
+            <polygon points="389,145 375,144 379,155" fill="#38bdf8"/>
+            <text x="315" y="246" fill="#38bdf8" font-size="11.5" text-anchor="middle">d̂_local = Rᵀ d̂ (No Cross Prod!)</text>
+          </svg>
+        </div>
+      </div>
+    </article>
+
+    <!-- SLIDE 09 -->
+    <article class="slide" data-slide="9">
+      <div class="slide-top">
+        <div class="slide-top-left">
+          <span class="slide-kicker">[MODULE 03 · 算力優化與延伸]</span>
+          <h2 class="slide-title">知識延伸：Hitscan 槍械 vs. 拋射物技能</h2>
+        </div>
+        <span class="slide-num">SLIDE 09 / 12</span>
+      </div>
+      <div class="slide-2col">
+        <div class="slide-panel">
+          <div>
+            <h3>◆ 核心原理：直線求交（線代）vs. 拋物線步進（物理積分）</h3>
+            <ul class="slide-list">
+              <li>• <strong>Hitscan（瞬時射線）：</strong>彈道為嚴格線性直線 p(t) = o + t·d̂，開槍瞬間單幀完成所有平面求交，無飛行時間與重力下墜。</li>
+              <li>• <strong>Projectile（拋射體）：</strong>受重力加速度 g 影響，無法用單一線性方程式求交，需每幀以離散時間步長 Δt 累加位置與速度向量。</li>
+              <li>• <strong>鏡射變換（反彈）：</strong>技能撞牆反彈時，利用牆面法向量 n 減去兩倍垂直分量，求出對稱反射方向向量 r。</li>
+            </ul>
+            <div class="formula-box">▶ 核心公式： p_{k+1} = p_k + v_k Δt + ½ g Δt² , &nbsp; r = d - 2(d · n)n</div>
+          </div>
+          <div>
+            <h3 class="em">VALORANT 實戰範例：VALORANT 武器與技能實戰對照</h3>
+            <ul class="slide-list">
+              <li>▸ <strong>Hitscan 代表：</strong>神射（Sheriff）、暴徒（Vandal）、間諜（Operator）——講求競技射擊的零延遲即時回饋。</li>
+              <li>▸ <strong>拋射物代表：</strong>蘇法（Sova）偵察箭與電擊箭——可設定 1 段或 2 段牆面反彈（執行 1～2 次鏡射公式 r = d - 2(d·n)n），繞過掩體偵察敵情。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="diagram-panel">
+          <svg viewBox="0 0 420 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <text x="210" y="24" fill="#cbd5e1" font-size="13" text-anchor="middle" font-weight="bold">Extension: Instant Hitscan vs. Parabolic Projectile</text>
+            <!-- Wall -->
+            <rect x="315" y="68" width="22" height="214" fill="rgba(56,189,248,0.12)" stroke="#38bdf8" stroke-width="2"/>
+            <text x="326" y="58" fill="#38bdf8" font-size="11.5" text-anchor="middle">Wall (Normal n)</text>
+            <!-- Hitscan straight red line -->
+            <line x1="48" y1="212" x2="315" y2="212" stroke="#ff4655" stroke-width="3"/>
+            <text x="165" y="232" fill="#ff4655" font-size="12" text-anchor="middle">Hitscan (Sheriff): p(t) = o + t·d̂</text>
+            <!-- Parabolic projectile -->
+            <path d="M48 190 Q175 95 315 128" stroke="#fbbf24" stroke-width="2.8" stroke-dasharray="7 5" fill="none"/>
+            <text x="165" y="88" fill="#fbbf24" font-size="12" text-anchor="middle">Projectile (Sova Dart): Gravity + Bounce</text>
+            <!-- Bounce reflection -->
+            <path d="M315 128 Q230 120 155 158" stroke="#34d399" stroke-width="2.6" fill="none"/>
+            <text x="215" y="150" fill="#34d399" font-size="11.5" text-anchor="middle">r = d - 2(d·n)n</text>
+            <!-- Wall normal n -->
+            <line x1="315" y1="128" x2="255" y2="128" stroke="#38bdf8" stroke-width="2.4"/>
+            <polygon points="246,128 258,123 258,133" fill="#38bdf8"/>
+          </svg>
+        </div>
+      </div>
+    </article>
+
+    <!-- SLIDE 10 -->
+    <article class="slide" data-slide="10">
+      <div class="slide-top">
+        <div class="slide-top-left">
+          <span class="slide-kicker">[MODULE 04 · 總表與實機演示]</span>
+          <h2 class="slide-title">全專案線性代數核心公式與方法總表</h2>
+        </div>
+        <span class="slide-num">SLIDE 10 / 12</span>
+      </div>
+      <div class="summary-table-wrap">
+        <table class="summary-table">
+          <thead>
+            <tr>
+              <th>專題階段 / 模組</th>
+              <th>核心數學公式</th>
+              <th>簡明計算邏輯說明</th>
+              <th>對應線性代數方法</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="col-stage">1. 向量正規化</td><td class="col-math">d̂ = d / ||d||</td><td>向量除以自身長度使其恆為 1，確保內積純粹代表角度、t 純粹代表公尺距離。</td><td class="col-method">歐幾里得範數（Norm）與單位向量</td></tr>
+            <tr><td class="col-stage">2. 視野與閃光判定</td><td class="col-math">f̂ · ê = cos θ</td><td>計算視線與閃光方向之內積，直接與 cos(45°) 比大小，免算反三角函數。</td><td class="col-method">向量內積（Dot Product）與夾角餘弦</td></tr>
+            <tr><td class="col-stage">3. 角色轉身與視角</td><td class="col-math">v' = R_y(θ) v</td><td>頂點乘上 3×3 正交旋轉矩陣，保持碰撞箱邊長與夾角不變形。</td><td class="col-method">線性變換與正交矩陣（RᵀR = I）</td></tr>
+            <tr><td class="col-stage">4. 3D 轉 2D 透視成像</td><td class="col-math">(x',y',z',w)ᵀ = M_MVP(x,y,z,1)ᵀ<br>(x_2D, y_2D) = (x'/w, y'/w)</td><td>合併平移、旋轉、投影為單一 4×4 矩陣省算力；透視矩陣令 w=z 除以 w 產生近大遠小。</td><td class="col-method">齊次座標（Homogeneous Coordinates）與矩陣合成</td></tr>
+            <tr><td class="col-stage">5. 正交投影（小地圖）</td><td class="col-math">P_ortho v = [x, y, 0]ᵀ</td><td>直接丟棄深度 z 軸（w=1 不縮放），失去深度資訊且不可逆（det(P)=0）。</td><td class="col-method">正交投影矩陣與降維（Rank 退化）</td></tr>
+            <tr><td class="col-stage">6. 2D 點擊反投影射線</td><td class="col-math">p(t) = o + t·d̂ &nbsp; (t ≥ 0)</td><td>螢幕 2D 準心乘上投影與視角反矩陣，還原為從攝影機 o 出發的 3D 參數直線。</td><td class="col-method">反矩陣運算（Inverse Matrix）與向量參數式</td></tr>
+            <tr><td class="col-stage">7. 平面法向量與求交</td><td class="col-math">n = a × b<br>t = [n·(p₀ - o)] / (n·d̂)</td><td>外積求面法向量；確認 n·d̂ &lt; 0（正面撞擊）後解出碰撞參數 t。</td><td class="col-method">向量外積（Cross Product）與超平面方程式</td></tr>
+            <tr><td class="col-stage">8. 框內邊界與距離</td><td class="col-math">u = (p-p₀)·e₁/(e₁·e₁) ∈ [0,1]<br>t = (p - o) · d̂</td><td>交點相對向量投影至寬高基底驗證 u,v ∈ [0,1]；內積取純距離 t 算 30m 傷害衰減。</td><td class="col-method">正交投影（Orthogonal Projection）與局部基底</td></tr>
+            <tr><td class="col-stage">9. 動態重算 AABB</td><td class="col-math">x_min = min(v'_ix), x_max = max(v'_ix)</td><td>角色旋轉後取 8 頂點極值重新撐大不旋轉外框，作為第一道快速過濾粗篩。</td><td class="col-method">極值包絡與軸對齊子空間邊界</td></tr>
+            <tr><td class="col-stage">10. OBB 轉局部座標</td><td class="col-math">o_loc = Rᵀ(o-c), d̂_loc = Rᵀd̂<br>t = (±w - o_loc,x) / d̂_loc,x</td><td>利用 R⁻¹ = Rᵀ 反向旋轉子彈射線，把斜 OBB 變成正 AABB 單軸除法快速求解。</td><td class="col-method">基底變換（Change of Basis）與轉置反矩陣</td></tr>
+            <tr><td class="col-stage">11. 延伸：拋射物反彈</td><td class="col-math">p_{k+1} = p_k + v_kΔt + ½gΔt²<br>r = d - 2(d·n)n</td><td>投擲物採離散時間步進模擬重力；撞牆時減去兩倍法向量投影分量求反射方向。</td><td class="col-method">向量線性組合與鏡射變換（Reflection）</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <!-- SLIDE 11 -->
+    <article class="slide" data-slide="11">
+      <div class="slide-top">
+        <div class="slide-top-left">
+          <span class="slide-kicker">[MODULE 04 · 總表與實機演示]</span>
+          <h2 class="slide-title">雙視角互動實驗室 Demo 實機展示</h2>
+        </div>
+        <span class="slide-num">SLIDE 11 / 12</span>
+      </div>
+      <div class="slide-2col-eq">
+        <div class="slide-panel">
+          <div>
+            <h3>左半視角｜玩家第一人稱螢幕（3D → 2D）</h3>
+            <ul class="slide-list">
+              <li>• <strong>透視縮放驗證：</strong>拉動距離滑桿（8m ~ 40m），即時觀察除以深度 w=z 如何讓遠處紅色 Headbox 等比例縮小。</li>
+              <li>• <strong>正交投影對照：</strong>一鍵切換至正交投影模式，直觀體驗移除近大遠小後對射擊距離感的破壞。</li>
+              <li>• <strong>動態 AABB 粗篩框：</strong>開啟黃色虛線 AABB 框，轉動敵人角度 θ 時可見外包框隨對角線自動撐大包覆 OBB。</li>
+              <li>• <strong>準心瞄準開槍：</strong>移動準心至紅色頭箱內或擦邊處點擊左鍵，即時觸發神射距離衰減傷害判定（-159 / -145）。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="slide-panel">
+          <div>
+            <h3 class="em" style="margin-top:0">右半視角｜上帝視角 3D 空間檢驗（2D → 3D）</h3>
+            <ul class="slide-list">
+              <li>▸ <strong>3D 彈道與法向量：</strong>以 Hitbox 為原點近距觀察，開槍瞬間同步繪製射線 p(t)=o+td̂、綠色外積法向量 n 以及灰色虛線延伸無限大平面。</li>
+              <li>▸ <strong>擦邊空槍視覺化：</strong>當瞄準頭箱外側點擊時，右畫面清楚顯示射線穿過延伸平面並擦過頭箱之外。</li>
+              <li>▸ <strong>UV 落點框即時判讀：</strong>底部儀表板同步計算 (u, v) 投影比例並在 [0,1]×[0,1] 方框內標記彈著點（綠點命中、紅點出界）。</li>
+              <li>▸ <strong>多角度自由旋轉：</strong>按住右畫面左鍵拖曳可自由旋轉上帝視角（Yaw / Pitch），射線與法向量同步隨方框旋轉檢視。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div style="text-align:center; margin-top:16px;">
+        <button class="cta-primary" style="font-size:15px; padding:12px 28px;" onclick="switchView('lab')">▶ 立即啟動雙視角互動實驗室 Demo</button>
+      </div>
+    </article>
+
+    <!-- SLIDE 12 -->
+    <article class="slide" data-slide="12">
+      <div class="slide-top">
+        <div class="slide-top-left">
+          <span class="slide-kicker">[SUMMARY &amp; Q&amp;A]</span>
+          <h2 class="slide-title">專題總結與核心技術問答（Q&amp;A）</h2>
+        </div>
+        <span class="slide-num">SLIDE 12 / 12</span>
+      </div>
+      <div class="slide-2col" style="grid-template-columns: 0.88fr 1.35fr;">
+        <div class="slide-panel">
+          <div>
+            <h3>◆ 線代核心三部曲總結</h3>
+            <div style="margin-top:14px; display:flex; flex-direction:column; gap:14px;">
+              <div>
+                <div style="color:var(--emerald); font-weight:800; font-size:14.5px; margin-bottom:4px;">01 齊次與正交矩陣</div>
+                <p style="font-size:13.5px; color:#cbd5e1; line-height:1.6;">以 4×4 齊次座標與透視除法建構近大遠小的 3D 視野；以正交旋轉矩陣保證角色轉身不變形。</p>
+              </div>
+              <div>
+                <div style="color:var(--emerald); font-weight:800; font-size:14.5px; margin-bottom:4px;">02 內積與外積求交</div>
+                <p style="font-size:13.5px; color:#cbd5e1; line-height:1.6;">用內積秒判視野夾角、距離衰減與框內投影 (u, v)；用外積求出表面法向量精準定位撞擊面。</p>
+              </div>
+              <div>
+                <div style="color:var(--emerald); font-weight:800; font-size:14.5px; margin-bottom:4px;">03 基底轉換省算力</div>
+                <p style="font-size:13.5px; color:#cbd5e1; line-height:1.6;">透過 AABB 粗篩與 Rᵀ 逆向旋轉子彈，將複雜三維斜面問題化簡為極速單軸除法。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-panel">
+          <div>
+            <h3 class="am">◆ 核心 Q&amp;A：為何不直接把 3D 頭箱壓扁成垂直於視角的 2D 矩形／多邊形來算？</h3>
+            <p style="font-size:13px; color:#cbd5e1; margin-bottom:10px;">若直接將 3D Headbox 投影成 2D 平面判斷準心是否落在框內，在競技射擊遊戲中會面臨四大致命限制：</p>
+            <ul class="slide-list" style="gap:9px; font-size:13px;">
+              <li><strong style="color:var(--cyan)">1. 斜看會變成「不規則六邊形」，算起來反而更慢</strong><br>唯有正視立方體才是矩形；一旦敵人側身或有高低差，8 個頂點投影後會形成外圍 6 點的不規則六邊形。引擎必須先投影全部 8 點、再跑凸包演算法（Convex Hull）求邊界，運算量遠高於 3D 局部座標單軸除法。</li>
+              <li><strong style="color:var(--cyan)">2. 失去深度資訊 z，無法判斷牆壁遮擋與距離衰減</strong><br>壓扁成 2D 後深度消失，若敵人躲在牆壁或箱子後方，2D 多邊形依然在準心正中央。唯有保留 3D 距離 t 才能比較 t_wall 與 t_head 判定穿牆減傷，並計算神射超過 30m 的傷害衰減。</li>
+              <li><strong style="color:var(--cyan)">3. 遺失各表面的法向量 n，無法生成特效與反彈</strong><br>壓成單一平面後正臉與側臉重疊，法向量全部指向攝影機，系統無法區分擊中正面或側面以噴出正確方向火花，也無法支援技能反射計算。</li>
+              <li><strong style="color:var(--cyan)">4. 多人連線伺服器無法針對「每個視角」個別壓扁</strong><br>防作弊判定皆在中央伺服器進行，一場 10 人對戰有 10 個不同視角。伺服器在 3D 世界只維護唯一一組客觀 3D OBB 頭箱供所有射線求交，才是最省算力的架構。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </article>
+
+  </div>
+
+  <div class="slide-controls">
+    <div class="slide-nav-btns">
+      <button class="btn" onclick="prevSlide()">◀ 上一頁</button>
+      <span id="slideCounter" style="font-family:Consolas,monospace; font-size:12.5px; color:var(--cyan); min-width:96px; text-align:center;">SLIDE 01 / 12</span>
+      <button class="btn" onclick="nextSlide()">下一頁 ▶</button>
+    </div>
+    <div class="slide-dots" id="slideDots"></div>
+    <div class="slide-nav-btns">
+      <button class="btn" onclick="toggleFullscreen()">⛶ 全螢幕</button>
+      <button class="btn accent" onclick="switchView('lab')">🎯 開啟 3D 實驗室</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== INTERACTIVE 3D LAB VIEW ===== -->
+<section id="labView" class="view-section">
+<header>
+  <div class="brand">
+    <h1><span class="badge">VALORANT</span> 3D 投影與爆頭判定雙視角實驗室</h1>
+    <div class="stats-pill">
+      開槍：<span id="statShots">0</span>
+      <span>|</span>
+      爆頭：<b id="statHits">0</b>
+      <span>|</span>
+      命中率：<b id="statAcc">0%</b>
+    </div>
+  </div>
+  <div class="controls-bar">
+    <label>敵人距離 Z: <b id="distVal" style="color:#38bdf8">15m</b>
+      <input type="range" id="distSlider" min="8" max="40" value="15">
+    </label>
+    <label>敵人轉身 θ: <b id="yawVal" style="color:#38bdf8">25°</b>
+      <input type="range" id="yawSlider" min="-75" max="75" value="25">
+    </label>
+    <div class="btn-group">
+      <button class="btn active" id="btnPersp" onclick="setProj('perspective')">透視投影 (3D)</button>
+      <button class="btn" id="btnOrtho" onclick="setProj('ortho')">正交投影 (無近大遠小)</button>
+      <button class="btn" id="btnAABB" onclick="toggleAABB()">顯示 AABB 粗篩框</button>
+      <button class="btn accent" onclick="toggleGuide(true)">📖 數學原理</button>
+    </div>
+  </div>
+</header>
+
+<div class="demo-bar">
+  <div class="demo-bar-left">
+    <span>快速展示情境：</span>
+    <button class="demo-btn" onclick="runPreset('headshot')">🎯 正面爆頭 (15m)</button>
+    <button class="demo-btn" onclick="runPreset('miss')">⚠️ 穿過平面但擦邊未中</button>
+    <button class="demo-btn" onclick="runPreset('dropoff')">📏 遠距 35m 傷害衰減</button>
+    <button class="demo-btn" onclick="runPreset('side')">↗️ 側面轉身 60° 判定</button>
+  </div>
+  <div class="demo-bar-left">
+    <button class="demo-btn" onclick="resetGodView()">🔄 重置上帝視角</button>
+    <button class="demo-btn" onclick="clearShot()">🧹 清除彈道</button>
+  </div>
+</div>
+
+<div class="split-container">
+  <!-- LEFT: Player 1st-Person Screen (3D -> 2D) -->
+  <div class="pane">
+    <div class="pane-header">
+      <span>左畫面：玩家第一人稱螢幕 (3D 轉 2D 投影)</span>
+      <span class="pane-tag">移動準心並點擊左鍵開槍</span>
+    </div>
+    <div class="canvas-box">
+      <canvas id="fpsCanvas"></canvas>
+      <div id="shotBanner" class="result-banner">HEADSHOT -159</div>
+      <div class="hint-overlay">準心瞄準紅色 Headbox 或旁邊空氣點擊開槍，觀察右側 3D 射線如何判定</div>
+    </div>
+  </div>
+
+  <!-- RIGHT: 3D God-View Inspector (Hitbox-Centered Close-Up) -->
+  <div class="pane">
+    <div class="pane-header">
+      <span>右畫面：上帝視角 3D 拆解 (以 Hitbox 為原點近距觀察)</span>
+      <span class="pane-tag">拖曳旋轉 · 滾輪縮放</span>
+    </div>
+    <div class="canvas-box">
+      <canvas id="godCanvas"></canvas>
+      <div class="hint-overlay">原點：Hitbox 中心 | 黃/綠箭頭：射線入射 d̂ | 亮綠箭頭：外積法向量 n = e₁×e₂ | 滾輪可縮放</div>
+    </div>
+  </div>
+</div>
+
+<div class="bottom-deck">
+  <div class="info-card">
+    <h4>1. 射線與平面求交 (法向量 n 與距離 t)</h4>
+    <div class="math-line" id="mathPlane">
+      尚未開槍。請在左側畫面點擊射擊，或點上方「快速展示情境」！<br>
+      射線公式：<span class="hl-amber">p(t) = o + t·d̂</span><br>
+      平面方程式：<span class="hl-amber">n · (p - p₀) = 0</span>
+    </div>
+  </div>
+
+  <div class="info-card">
+    <h4>2. 平面內框框邊界檢查 (u, v ∈ [0, 1])</h4>
+    <div class="math-line" id="mathUV">
+      相對向量：<span class="hl-amber">p - p₀</span> (從左下角 p₀ 指向交點 p)<br>
+      寬度比例 u = (p - p₀)·e₁ / (e₁·e₁)<br>
+      高度比例 v = (p - p₀)·e₂ / (e₂·e₂)
+    </div>
+  </div>
+
+  <div class="info-card" style="flex-direction: row; align-items: center; gap: 10px;">
+    <div style="flex:1;">
+      <h4>3. 頭箱檢驗面 UV 落點圖</h4>
+      <div class="math-line" id="uvStatus">
+        藍色方框代表 Headbox 有效範圍 [0, 1] × [0, 1]。<br>
+        開槍後顯示彈著點落在框內或框外！
+      </div>
+    </div>
+    <canvas id="uvCanvas" width="120" height="120"></canvas>
+  </div>
+</div>
+</section>
+
+<!-- Educational Guide Modal -->
+<div class="modal-backdrop" id="guideModal" onclick="if(event.target===this) toggleGuide(false)">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>📖 VALORANT 爆頭判定的線性代數原理</h2>
+      <button class="modal-close" onclick="toggleGuide(false)" aria-label="關閉">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-section">
+        <h3>1. 3D 轉 2D：透視投影 vs. 正交投影</h3>
+        <p>第一人稱畫面將 3D 座標 <code>(x, y, z)</code> 除以深度 <code>-z</code> 投影到螢幕上，產生「近大遠小」的效果；切換成「正交投影」時不除以 <code>z</code>，因此無論敵人多遠大小都維持不變。</p>
+      </div>
+      <div class="modal-section">
+        <h3>2. 2D 轉 3D：滑鼠點擊反投影為射線</h3>
+        <p>當玩家開槍時，系統將準心 2D 座標反推回一條 3D 單位方向向量 <code>d̂</code>，形成射線參數式：<code>p(t) = o + t·d̂</code>，其中 <code>o = (0,0,0)</code> 為槍口位置，<code>t</code> 為子彈飛行距離（公尺）。</p>
+      </div>
+      <div class="modal-section">
+        <h3>3. 射線與頭箱（OBB）平面求交</h3>
+        <p>頭箱每個面由左下角 <code>p₀</code> 與兩個邊向量 <code>e₁, e₂</code> 定義，外法向量為 <code>n = normalize(e₁ × e₂)</code>。先檢查 <code>d̂ · n &lt; 0</code> 確認是從正面撞擊，再解出交點距離 <code>t = n · (p₀ - o) / (n · d̂)</code>。在 VALORANT 中，神射（Sheriff）於 <code>t ≤ 30m</code> 爆頭傷害為 159，超過 30m 衰減為 145。</p>
+      </div>
+      <div class="modal-section">
+        <h3>4. UV 邊界檢查與 AABB 粗篩</h3>
+        <p>求出平面交點 <code>p</code> 後，將相對向量 <code>p - p₀</code> 投影到 <code>e₁, e₂</code> 得到比例 <code>u, v</code>。只有當 <code>u ∈ [0, 1]</code> 且 <code>v ∈ [0, 1]</code> 時才算真正命中頭箱！開啟「AABB 粗篩框」可觀察遊戲引擎先用軸對齊包圍盒快速過濾的差異。</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const fpsCanvas = document.getElementById('fpsCanvas');
+const fpsCtx = fpsCanvas.getContext('2d');
+const godCanvas = document.getElementById('godCanvas');
+const godCtx = godCanvas.getContext('2d');
+const uvCanvas = document.getElementById('uvCanvas');
+const uvCtx = uvCanvas.getContext('2d');
+
+let enemyDist = 15; // meters along -Z
+let enemyYaw = 25 * Math.PI / 180;
+let projMode = 'perspective';
+let showAABB = false;
+
+let fpsSize = { w: 500, h: 400 };
+let godSize = { w: 500, h: 400 };
+let crosshair = { x: 250, y: 200 };
+
+const DEFAULT_GOD_YAW = -35 * Math.PI / 180;
+const DEFAULT_GOD_PITCH = 20 * Math.PI / 180;
+let godYaw = DEFAULT_GOD_YAW;
+let godPitch = DEFAULT_GOD_PITCH;
+let godZoom = 1.0;
+let isGodDrag = false;
+let lastGodMouse = { x: 0, y: 0 };
+
+let lastShot = null;
+let lastRay = null; // Keep ray so moving sliders updates intersection live
+let stats = { shots: 0, hits: 0 };
+
+// Vector 3D math
+const v3 = {
+  add: (a, b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]],
+  sub: (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]],
+  scale: (a, s) => [a[0]*s, a[1]*s, a[2]*s],
+  dot: (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2],
+  cross: (a, b) => [
+    a[1]*b[2] - a[2]*b[1],
+    a[2]*b[0] - a[0]*b[2],
+    a[0]*b[1] - a[1]*b[0]
+  ],
+  norm: (a) => {
+    const l = Math.hypot(a[0], a[1], a[2]) || 1;
+    return [a[0]/l, a[1]/l, a[2]/l];
+  }
+};
+
+function rotY(v, theta) {
+  const c = Math.cos(theta), s = Math.sin(theta);
+  return [c*v[0] + s*v[2], v[1], -s*v[0] + c*v[2]];
+}
+function rotX(v, phi) {
+  const c = Math.cos(phi), s = Math.sin(phi);
+  return [v[0], c*v[1] - s*v[2], s*v[1] + c*v[2]];
+}
+
+// Headbox local vertices (width 0.84m, height 0.92m, depth 0.84m for clear visual demo)
+const HEAD_HALF = [0.42, 0.46, 0.42];
+function getHeadWorldVerts() {
+  const [hx, hy, hz] = HEAD_HALF;
+  const local = [
+    [-hx, -hy,  hz], [ hx, -hy,  hz], [ hx,  hy,  hz], [-hx,  hy,  hz], // Front (+Z facing player)
+    [-hx, -hy, -hz], [ hx, -hy, -hz], [ hx,  hy, -hz], [-hx,  hy, -hz]  // Back (-Z)
+  ];
+  return local.map(v => {
+    const r = rotY(v, enemyYaw);
+    return [r[0], r[1], r[2] - enemyDist];
+  });
+}
+
+const EDGES = [
+  [0,1],[1,2],[2,3],[3,0],
+  [4,5],[5,6],[6,7],[7,4],
+  [0,4],[1,5],[2,6],[3,7]
+];
+
+const FACES = [
+  { idx: [0,1,2,3], name: '正面 (臉部)' },
+  { idx: [1,5,6,2], name: '右側臉' },
+  { idx: [4,0,3,7], name: '左側臉' },
+  { idx: [3,2,6,7], name: '頭頂面' },
+  { idx: [4,5,1,0], name: '下巴底面' },
+  { idx: [5,4,7,6], name: '後腦勺' }
+];
+
+// Left pane: 3D -> 2D FPS Projection (Camera at origin (0,0,0) looking down -Z)
+function projectFPS(v) {
+  const cx = fpsSize.w / 2;
+  const cy = fpsSize.h / 2;
+  const focal = Math.min(680, Math.max(420, fpsSize.w * 1.05));
+  if (projMode === 'ortho') {
+    const orthoScale = 45;
+    return { x: cx + v[0] * orthoScale, y: cy - v[1] * orthoScale };
+  } else {
+    const zDepth = Math.max(1, -v[2]);
+    return { x: cx + (v[0] / zDepth) * focal, y: cy - (v[1] / zDepth) * focal };
+  }
+}
+
+// Inverse projection from Left pane 2D click -> 3D Ray (o, d_hat)
+function unprojectFPS(sx, sy) {
+  const cx = fpsSize.w / 2;
+  const cy = fpsSize.h / 2;
+  const focal = Math.min(680, Math.max(420, fpsSize.w * 1.05));
+  if (projMode === 'ortho') {
+    const orthoScale = 45;
+    const wx = (sx - cx) / orthoScale;
+    const wy = -(sy - cy) / orthoScale;
+    return { origin: [wx, wy, 0], dir: [0, 0, -1] };
+  } else {
+    const dx = (sx - cx) / focal;
+    const dy = -(sy - cy) / focal;
+    return { origin: [0, 0, 0], dir: v3.norm([dx, dy, -1]) };
+  }
+}
+
+// Right pane: God-view 3D projection centered directly on the Hitbox (0, 0, -enemyDist)
+function toGodCamSpace(v) {
+  let p = [v[0], v[1], v[2] + enemyDist];
+  p = rotY(p, godYaw);
+  p = rotX(p, godPitch);
+  return p;
+}
+
+function projectGodCam(p) {
+  const cx = godSize.w / 2;
+  const cy = godSize.h / 2;
+  const camDist = 3.2 / godZoom;
+  const w = Math.max(0.25, camDist - p[2]);
+  const scale = Math.min(480, Math.max(300, godSize.w * 0.72)) / w;
+  return { x: cx + p[0] * scale, y: cy - p[1] * scale };
+}
+
+function projectGod(v) {
+  return projectGodCam(toGodCamSpace(v));
+}
+
+function drawGodSegment(aWorld, bWorld, color, width = 2, dashed = false, arrowAtEnd = false) {
+  let pa = toGodCamSpace(aWorld);
+  let pb = toGodCamSpace(bWorld);
+  const camDist = 3.2 / godZoom;
+  const maxZ = camDist - 0.3;
+  if (pa[2] > maxZ && pb[2] > maxZ) return null;
+  if (pa[2] > maxZ) {
+    const ratio = (maxZ - pb[2]) / (pa[2] - pb[2]);
+    pa = [pb[0] + (pa[0] - pb[0]) * ratio, pb[1] + (pa[1] - pb[1]) * ratio, maxZ];
+  } else if (pb[2] > maxZ) {
+    const ratio = (maxZ - pa[2]) / (pb[2] - pa[2]);
+    pb = [pa[0] + (pb[0] - pa[0]) * ratio, pa[1] + (pb[1] - pa[1]) * ratio, maxZ];
+  }
+  const p1 = projectGodCam(pa);
+  const p2 = projectGodCam(pb);
+
+  godCtx.save();
+  godCtx.strokeStyle = color;
+  godCtx.fillStyle = color;
+  godCtx.lineWidth = width;
+  if (dashed) godCtx.setLineDash([5, 5]);
+  godCtx.beginPath();
+  godCtx.moveTo(p1.x, p1.y);
+  godCtx.lineTo(p2.x, p2.y);
+  godCtx.stroke();
+
+  if (arrowAtEnd) {
+    godCtx.setLineDash([]);
+    const ang = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+    const headLen = Math.max(8, width * 3.4);
+    godCtx.beginPath();
+    godCtx.moveTo(p2.x, p2.y);
+    godCtx.lineTo(p2.x - headLen * Math.cos(ang - 0.42), p2.y - headLen * Math.sin(ang - 0.42));
+    godCtx.lineTo(p2.x - headLen * Math.cos(ang + 0.42), p2.y - headLen * Math.sin(ang + 0.42));
+    godCtx.closePath();
+    godCtx.fill();
+  }
+  godCtx.restore();
+  return { p1, p2 };
+}
+
+function setupHiDPI(canvas, ctx, w, h) {
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function resize() {
+  fpsSize.w = fpsCanvas.parentElement.clientWidth || 400;
+  fpsSize.h = fpsCanvas.parentElement.clientHeight || 320;
+  godSize.w = godCanvas.parentElement.clientWidth || 400;
+  godSize.h = godCanvas.parentElement.clientHeight || 320;
+
+  setupHiDPI(fpsCanvas, fpsCtx, fpsSize.w, fpsSize.h);
+  setupHiDPI(godCanvas, godCtx, godSize.w, godSize.h);
+  setupHiDPI(uvCanvas, uvCtx, 120, 120);
+
+  crosshair = { x: fpsSize.w / 2, y: fpsSize.h / 2 };
+  render();
+}
+window.addEventListener('resize', resize);
+
+function drawBox(ctx, projFn, verts, color, width=2, dashed=false) {
+  const pts = verts.map(projFn);
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  if (dashed) ctx.setLineDash([5, 5]);
+  ctx.beginPath();
+  for (const [i, j] of EDGES) {
+    ctx.moveTo(pts[i].x, pts[i].y);
+    ctx.lineTo(pts[j].x, pts[j].y);
+  }
+  ctx.stroke();
+  ctx.restore();
+  return pts;
+}
+
+function getAABBVerts(obbVerts) {
+  const xs = obbVerts.map(v=>v[0]), ys = obbVerts.map(v=>v[1]), zs = obbVerts.map(v=>v[2]);
+  const min = [Math.min(...xs), Math.min(...ys), Math.min(...zs)];
+  const max = [Math.max(...xs), Math.max(...ys), Math.max(...zs)];
+  return [
+    [min[0], min[1], max[2]], [max[0], min[1], max[2]], [max[0], max[1], max[2]], [min[0], max[1], max[2]],
+    [min[0], min[1], min[2]], [max[0], min[1], min[2]], [max[0], max[1], min[2]], [min[0], max[1], min[2]]
+  ];
+}
+
+function renderFPS() {
+  const w = fpsSize.w, h = fpsSize.h;
+  fpsCtx.clearRect(0, 0, w, h);
+
+  // Perspective grid floor for depth cue
+  fpsCtx.strokeStyle = '#1b2a38';
+  fpsCtx.lineWidth = 1;
+  for (let x = -8; x <= 8; x += 2) {
+    const p1 = projectFPS([x, -1.6, -4]);
+    const p2 = projectFPS([x, -1.6, -45]);
+    fpsCtx.beginPath(); fpsCtx.moveTo(p1.x, p1.y); fpsCtx.lineTo(p2.x, p2.y); fpsCtx.stroke();
+  }
+  for (let z = -8; z >= -40; z -= 8) {
+    const p1 = projectFPS([-8, -1.6, z]);
+    const p2 = projectFPS([8, -1.6, z]);
+    fpsCtx.beginPath(); fpsCtx.moveTo(p1.x, p1.y); fpsCtx.lineTo(p2.x, p2.y); fpsCtx.stroke();
+  }
+
+  const headVerts = getHeadWorldVerts();
+  // Subtle body silhouette below headbox for game context
+  const bodyVerts = [
+    [-0.65, -1.6, 0.3], [0.65, -1.6, 0.3], [0.65, -0.5, 0.3], [-0.65, -0.5, 0.3],
+    [-0.65, -1.6, -0.3], [0.65, -1.6, -0.3], [0.65, -0.5, -0.3], [-0.65, -0.5, -0.3]
+  ].map(v => {
+    const r = rotY(v, enemyYaw);
+    return [r[0], r[1], r[2] - enemyDist];
+  });
+  drawBox(fpsCtx, projectFPS, bodyVerts, 'rgba(56, 189, 248, 0.25)', 1.2);
+
+  if (showAABB) {
+    drawBox(fpsCtx, projectFPS, getAABBVerts(headVerts), '#fbbf24', 1.5, true);
+  }
+
+  // Draw Headbox OBB
+  const pts = drawBox(fpsCtx, projectFPS, headVerts, '#ff4655', 2.4);
+  // Fill front face lightly
+  fpsCtx.fillStyle = 'rgba(255, 70, 85, 0.16)';
+  fpsCtx.beginPath();
+  fpsCtx.moveTo(pts[0].x, pts[0].y);
+  fpsCtx.lineTo(pts[1].x, pts[1].y);
+  fpsCtx.lineTo(pts[2].x, pts[2].y);
+  fpsCtx.lineTo(pts[3].x, pts[3].y);
+  fpsCtx.closePath();
+  fpsCtx.fill();
+
+  // Last shot decal on 2D screen
+  if (lastShot && lastShot.hitPoint) {
+    const sp = projectFPS(lastShot.hitPoint);
+    fpsCtx.fillStyle = lastShot.isHit ? '#34d399' : '#fbbf24';
+    fpsCtx.beginPath(); fpsCtx.arc(sp.x, sp.y, 5, 0, Math.PI*2); fpsCtx.fill();
+    fpsCtx.strokeStyle = '#0b1219';
+    fpsCtx.lineWidth = 1.5;
+    fpsCtx.stroke();
+  }
+
+  // VALORANT style cyan crosshair
+  const cx = crosshair.x, cy = crosshair.y;
+  fpsCtx.strokeStyle = '#00ffcc';
+  fpsCtx.lineWidth = 2;
+  fpsCtx.beginPath();
+  fpsCtx.moveTo(cx - 10, cy); fpsCtx.lineTo(cx - 3, cy);
+  fpsCtx.moveTo(cx + 3, cy); fpsCtx.lineTo(cx + 10, cy);
+  fpsCtx.moveTo(cx, cy - 10); fpsCtx.lineTo(cx, cy - 3);
+  fpsCtx.moveTo(cx, cy + 3); fpsCtx.lineTo(cx, cy + 10);
+  fpsCtx.stroke();
+}
+
+function renderGod() {
+  const w = godSize.w, h = godSize.h;
+  godCtx.clearRect(0, 0, w, h);
+
+  const boxCenter = [0, 0, -enemyDist];
+  const gridY = -HEAD_HALF[1] - 0.16;
+
+  // Local reference grid around Hitbox origin for 3D depth cue
+  for (let g = -1.2; g <= 1.21; g += 0.4) {
+    drawGodSegment([g, gridY, -enemyDist - 1.2], [g, gridY, -enemyDist + 1.2], 'rgba(56, 189, 248, 0.10)', 1);
+    drawGodSegment([-1.2, gridY, -enemyDist + g], [1.2, gridY, -enemyDist + g], 'rgba(56, 189, 248, 0.10)', 1);
+  }
+
+  // Direction indicator toward shooter (+Z)
+  const dirToGun = drawGodSegment([0, gridY, -enemyDist + 0.5], [0, gridY, -enemyDist + 1.35], 'rgba(56, 189, 248, 0.55)', 1.8, true, true);
+  if (dirToGun) {
+    godCtx.fillStyle = 'rgba(56, 189, 248, 0.85)';
+    godCtx.font = 'bold 11px monospace';
+    godCtx.fillText(`往槍口 o (距離 ${enemyDist}m)`, dirToGun.p2.x - 40, dirToGun.p2.y + 15);
+  }
+
+  // Hitbox center origin marker
+  const cProj = projectGod(boxCenter);
+  godCtx.fillStyle = 'rgba(236, 232, 225, 0.75)';
+  godCtx.beginPath(); godCtx.arc(cProj.x, cProj.y, 3.5, 0, Math.PI * 2); godCtx.fill();
+  godCtx.font = '11px monospace';
+  godCtx.fillText('Hitbox 原點', cProj.x + 7, cProj.y + 4);
+
+  const headVerts = getHeadWorldVerts();
+  if (showAABB) {
+    drawBox(godCtx, projectGod, getAABBVerts(headVerts), '#fbbf24', 1.5, true);
+  }
+
+  // Highlight active face (hit/inspected face if shot, else front face)
+  const activeFace = (lastShot && lastShot.inspectedFace) ? lastShot.inspectedFace : FACES[0];
+  const fPts = activeFace.idx.map(i => projectGod(headVerts[i]));
+  godCtx.save();
+  godCtx.fillStyle = (lastShot && lastShot.isHit) ? 'rgba(52, 211, 153, 0.16)' : 'rgba(255, 70, 85, 0.14)';
+  godCtx.beginPath();
+  godCtx.moveTo(fPts[0].x, fPts[0].y);
+  for (let i = 1; i < fPts.length; i++) godCtx.lineTo(fPts[i].x, fPts[i].y);
+  godCtx.closePath();
+  godCtx.fill();
+  godCtx.restore();
+
+  // Draw Headbox OBB wireframe
+  drawBox(godCtx, projectGod, headVerts, '#ff4655', 2.4);
+
+  // Draw p0, e1, e2 on the active face
+  const p0 = headVerts[activeFace.idx[0]];
+  const p1 = headVerts[activeFace.idx[1]];
+  const p3 = headVerts[activeFace.idx[3]];
+  const p0Proj = projectGod(p0);
+
+  godCtx.fillStyle = '#38bdf8';
+  godCtx.font = 'bold 12px monospace';
+  godCtx.beginPath(); godCtx.arc(p0Proj.x, p0Proj.y, 4.5, 0, Math.PI * 2); godCtx.fill();
+  godCtx.fillText('p₀', p0Proj.x - 18, p0Proj.y + 14);
+
+  const e1Seg = drawGodSegment(p0, p1, '#38bdf8', 2.2, false, true);
+  if (e1Seg) {
+    godCtx.fillStyle = '#38bdf8';
+    godCtx.fillText('e₁', (e1Seg.p1.x + e1Seg.p2.x) / 2, (e1Seg.p1.y + e1Seg.p2.y) / 2 + 16);
+  }
+
+  const e2Seg = drawGodSegment(p0, p3, '#38bdf8', 2.2, false, true);
+  if (e2Seg) {
+    godCtx.fillStyle = '#38bdf8';
+    godCtx.fillText('e₂', (e2Seg.p1.x + e2Seg.p2.x) / 2 - 20, (e2Seg.p1.y + e2Seg.p2.y) / 2);
+  }
+
+  if (lastShot) {
+    if (lastShot.inspectedFace) {
+      const face = lastShot.inspectedFace;
+      const fp0 = headVerts[face.idx[0]];
+      const fe1 = v3.sub(headVerts[face.idx[1]], fp0);
+      const fe2 = v3.sub(headVerts[face.idx[3]], fp0);
+      const extCorners = [
+        v3.add(fp0, v3.add(v3.scale(fe1, -0.65), v3.scale(fe2, -0.65))),
+        v3.add(fp0, v3.add(v3.scale(fe1,  1.65), v3.scale(fe2, -0.65))),
+        v3.add(fp0, v3.add(v3.scale(fe1,  1.65), v3.scale(fe2,  1.65))),
+        v3.add(fp0, v3.add(v3.scale(fe1, -0.65), v3.scale(fe2,  1.65)))
+      ];
+
+      for (let i = 0; i < 4; i++) {
+        drawGodSegment(extCorners[i], extCorners[(i + 1) % 4], 'rgba(148, 163, 184, 0.35)', 1.2, true);
+      }
+    }
+
+    // Full locked ray line passing through / grazing past the Hitbox (rotates with Hitbox in 3D view)
+    const rayColor = lastShot.isHit ? '#34d399' : '#fbbf24';
+    const tClosest = v3.dot(v3.sub(boxCenter, lastShot.origin), lastShot.dir);
+    const refPt = lastShot.hitPoint || v3.add(lastShot.origin, v3.scale(lastShot.dir, tClosest));
+    const rayStart = v3.sub(refPt, v3.scale(lastShot.dir, 2.2));
+    const rayEnd = v3.add(refPt, v3.scale(lastShot.dir, 2.2));
+
+    // Incoming ray segment (approaching intersection p)
+    const rayInSeg = drawGodSegment(rayStart, refPt, rayColor, 2.8, false, true);
+    if (rayInSeg) {
+      godCtx.fillStyle = rayColor;
+      godCtx.font = 'bold 12px monospace';
+      godCtx.fillText('射線 d̂', (rayInSeg.p1.x + rayInSeg.p2.x) / 2 - 22, (rayInSeg.p1.y + rayInSeg.p2.y) / 2 - 10);
+    }
+
+    // Continuing ray segment (grazing past or piercing through Hitbox)
+    const rayOutColor = lastShot.isHit ? 'rgba(52, 211, 153, 0.55)' : 'rgba(251, 191, 36, 0.9)';
+    const rayOutSeg = drawGodSegment(refPt, rayEnd, rayOutColor, lastShot.isHit ? 2.2 : 2.8, lastShot.isHit, true);
+    if (rayOutSeg && !lastShot.isHit) {
+      godCtx.fillStyle = '#fbbf24';
+      godCtx.font = 'bold 11px monospace';
+      godCtx.fillText('延伸彈道 (擦過)', rayOutSeg.p2.x + 6, rayOutSeg.p2.y + 4);
+    }
+
+    if (lastShot.hitPoint) {
+      const hitProj = projectGod(lastShot.hitPoint);
+
+      // Draw a 3D right-angle marker between normal n and plane tangent e1
+      if (lastShot.inspectedFace) {
+        const fp0 = headVerts[lastShot.inspectedFace.idx[0]];
+        const fe1Dir = v3.norm(v3.sub(headVerts[lastShot.inspectedFace.idx[1]], fp0));
+        const rSize = 0.13;
+        const ra1 = v3.add(lastShot.hitPoint, v3.scale(fe1Dir, rSize));
+        const ra2 = v3.add(ra1, v3.scale(lastShot.normal, rSize));
+        const ra3 = v3.add(lastShot.hitPoint, v3.scale(lastShot.normal, rSize));
+        drawGodSegment(ra1, ra2, 'rgba(52, 211, 153, 0.8)', 1.5);
+        drawGodSegment(ra2, ra3, 'rgba(52, 211, 153, 0.8)', 1.5);
+      }
+
+      // Outward normal vector n (bold bright-green arrow, rotates with Hitbox)
+      const nEnd = v3.add(lastShot.hitPoint, v3.scale(lastShot.normal, 0.95));
+      const nSeg = drawGodSegment(lastShot.hitPoint, nEnd, '#22c55e', 3.4, false, true);
+      if (nSeg) {
+        godCtx.fillStyle = '#34d399';
+        godCtx.font = 'bold 13px monospace';
+        godCtx.fillText('法向量 n = e₁×e₂', nSeg.p2.x + 8, nSeg.p2.y + 4);
+      }
+
+      // Intersection point p (drawn on top if in front of camera)
+      if (toGodCamSpace(lastShot.hitPoint)[2] < (3.2 / godZoom) - 0.25) {
+        godCtx.fillStyle = lastShot.isHit ? '#34d399' : '#fbbf24';
+        godCtx.beginPath(); godCtx.arc(hitProj.x, hitProj.y, 6, 0, Math.PI * 2); godCtx.fill();
+        godCtx.strokeStyle = '#0b1219';
+        godCtx.lineWidth = 1.5;
+        godCtx.stroke();
+        godCtx.fillStyle = '#fff';
+        godCtx.font = 'bold 12px monospace';
+        godCtx.fillText('交點 p', hitProj.x + 9, hitProj.y - 8);
+      }
+    }
+  }
+}
+
+function renderUVBox() {
+  uvCtx.clearRect(0, 0, 120, 120);
+  uvCtx.strokeStyle = '#38bdf8';
+  uvCtx.lineWidth = 2;
+  uvCtx.strokeRect(30, 30, 60, 60);
+  uvCtx.fillStyle = 'rgba(56, 189, 248, 0.12)';
+  uvCtx.fillRect(30, 30, 60, 60);
+
+  uvCtx.fillStyle = '#8b9bb4';
+  uvCtx.font = '10px monospace';
+  uvCtx.fillText('(0,1)', 4, 32);
+  uvCtx.fillText('(1,1)', 92, 32);
+  uvCtx.fillText('p₀(0,0)', 2, 104);
+  uvCtx.fillText('(1,0)', 92, 104);
+
+  if (lastShot && lastShot.u !== undefined) {
+    const px = 30 + lastShot.u * 60;
+    const py = 90 - lastShot.v * 60;
+    const clampedX = Math.max(6, Math.min(114, px));
+    const clampedY = Math.max(6, Math.min(114, py));
+    uvCtx.fillStyle = lastShot.isHit ? '#34d399' : '#ff4655';
+    uvCtx.beginPath(); uvCtx.arc(clampedX, clampedY, 5, 0, Math.PI*2); uvCtx.fill();
+  }
+}
+
+function render() {
+  renderFPS();
+  renderGod();
+  renderUVBox();
+}
+
+function evaluateRay(ray, countStats = false) {
+  lastRay = ray;
+  const headVerts = getHeadWorldVerts();
+
+  let bestActualHit = null;
+  let closestPlaneHit = null;
+
+  for (const f of FACES) {
+    const p0 = headVerts[f.idx[0]];
+    const p1 = headVerts[f.idx[1]];
+    const p3 = headVerts[f.idx[3]];
+    const e1 = v3.sub(p1, p0);
+    const e2 = v3.sub(p3, p0);
+    const n = v3.norm(v3.cross(e1, e2)); // Outward normal
+
+    const denom = v3.dot(n, ray.dir);
+    if (denom >= -1e-6) continue;
+
+    const t = v3.dot(n, v3.sub(p0, ray.origin)) / denom;
+    if (t < 0) continue;
+
+    const hitPt = v3.add(ray.origin, v3.scale(ray.dir, t));
+    const rel = v3.sub(hitPt, p0);
+    const u = v3.dot(rel, e1) / v3.dot(e1, e1);
+    const v = v3.dot(rel, e2) / v3.dot(e2, e2);
+
+    const inside = (u >= 0 && u <= 1 && v >= 0 && v <= 1);
+    const record = { t, hitPoint: hitPt, normal: n, faceName: f.name, inspectedFace: f, u, v, isHit: inside, denom };
+
+    if (inside && (!bestActualHit || t < bestActualHit.t)) {
+      bestActualHit = record;
+    }
+    if (f.idx[0] === 0) {
+      closestPlaneHit = record;
+    }
+  }
+
+  const banner = document.getElementById('shotBanner');
+  banner.style.display = 'block';
+
+  if (countStats) {
+    stats.shots++;
+    if (bestActualHit) stats.hits++;
+    updateStatsUI();
+  }
+
+  if (bestActualHit) {
+    lastShot = { ...bestActualHit, origin: ray.origin, dir: ray.dir };
+    const dmg = bestActualHit.t <= 30 ? 159 : 145;
+    banner.textContent = `HEADSHOT! 擊中${bestActualHit.faceName} (-${dmg} HP)`;
+    banner.style.background = '#ff4655';
+    banner.style.color = '#fff';
+  } else if (closestPlaneHit) {
+    lastShot = { ...closestPlaneHit, origin: ray.origin, dir: ray.dir };
+    banner.textContent = 'MISS! 穿過延伸平面，但超出頭箱框框外';
+    banner.style.background = '#fbbf24';
+    banner.style.color = '#0b1219';
+  } else {
+    lastShot = { origin: ray.origin, dir: ray.dir, isHit: false };
+    banner.textContent = 'MISS! 完全未碰觸平面';
+    banner.style.background = '#334155';
+    banner.style.color = '#cbd5e1';
+  }
+
+  updateBottomMath();
+  render();
+}
+
+function fireShot(sx, sy) {
+  const ray = unprojectFPS(sx, sy);
+  evaluateRay(ray, true);
+}
+
+function updateStatsUI() {
+  document.getElementById('statShots').textContent = stats.shots;
+  document.getElementById('statHits').textContent = stats.hits;
+  const acc = stats.shots ? Math.round((stats.hits / stats.shots) * 100) : 0;
+  document.getElementById('statAcc').textContent = acc + '%';
+}
+
+function updateBottomMath() {
+  const mPlane = document.getElementById('mathPlane');
+  const mUV = document.getElementById('mathUV');
+  const uvStat = document.getElementById('uvStatus');
+
+  if (!lastShot) {
+    mPlane.innerHTML = `尚未開槍。請在左側畫面點擊射擊，或點上方「快速展示情境」！<br>射線公式：<span class="hl-amber">p(t) = o + t·d̂</span><br>平面方程式：<span class="hl-amber">n · (p - p₀) = 0</span>`;
+    mUV.innerHTML = `相對向量：<span class="hl-amber">p - p₀</span> (從左下角 p₀ 指向交點 p)<br>寬度比例 u = (p - p₀)·e₁ / (e₁·e₁)<br>高度比例 v = (p - p₀)·e₂ / (e₂·e₂)`;
+    uvStat.innerHTML = `藍色方框代表 Headbox 有效範圍 [0, 1] × [0, 1]。<br>開槍後顯示彈著點落在框內或框外！`;
+    return;
+  }
+
+  if (!lastShot.hitPoint) {
+    mPlane.innerHTML = `單位方向 <span class="hl-amber">d̂ = (${lastShot.dir.map(n=>n.toFixed(2)).join(', ')})</span><br><span class="hl-red">射線與頭箱正面平行或背向，未求出有效交點。</span>`;
+    mUV.innerHTML = `無交點，無法計算 (u, v)。`;
+    uvStat.innerHTML = `<span class="hl-red">判定失敗 (MISS)：</span>射線完全未與頭箱檢驗平面相交。`;
+    return;
+  }
+
+  mPlane.innerHTML = `
+    單位方向 <span class="hl-green">d̂ = (${lastShot.dir.map(n=>n.toFixed(2)).join(', ')})</span> | d̂·n = <span class="hl-green">${lastShot.denom.toFixed(2)} &lt; 0</span> (正面撞擊)<br>
+    碰撞距離 <span class="hl-amber">t = ${lastShot.t.toFixed(2)} m</span> (${lastShot.t <= 30 ? '≤30m 神射一槍頭 159' : '>30m 距離衰減 145'})<br>
+    交點座標 <span class="hl-green">p = o + t·d̂ = (${lastShot.hitPoint.map(n=>n.toFixed(2)).join(', ')})</span>
+  `;
+
+  const uOk = lastShot.u >= 0 && lastShot.u <= 1;
+  const vOk = lastShot.v >= 0 && lastShot.v <= 1;
+  mUV.innerHTML = `
+    檢驗平面：<b>${lastShot.faceName}</b><br>
+    寬度比例 <span class="${uOk?'hl-green':'hl-red'}">u = ${lastShot.u.toFixed(2)}</span> ${uOk?'∈ [0,1] ✔':'∉ [0,1] ✘'}<br>
+    高度比例 <span class="${vOk?'hl-green':'hl-red'}">v = ${lastShot.v.toFixed(2)}</span> ${vOk?'∈ [0,1] ✔':'∉ [0,1] ✘'}
+  `;
+
+  uvStat.innerHTML = lastShot.isHit
+    ? `<span class="hl-green">判定成功 (HIT)：</span>(u, v) 同時落在 [0, 1] 區間內，觸發爆頭！`
+    : `<span class="hl-red">判定失敗 (MISS)：</span>雖然解出平面交點 p，但落點超出 [0, 1] 邊界！`;
+}
+
+// Quick demo presets for website showcase / classroom presentation
+function setEnemyParams(dist, yawDeg) {
+  enemyDist = dist;
+  enemyYaw = yawDeg * Math.PI / 180;
+  document.getElementById('distSlider').value = dist;
+  document.getElementById('distVal').textContent = dist + 'm';
+  document.getElementById('yawSlider').value = yawDeg;
+  document.getElementById('yawVal').textContent = yawDeg + '°';
+}
+
+function runPreset(type) {
+  setProj('perspective');
+  if (type === 'headshot') {
+    setEnemyParams(15, 25);
+    const pt = projectFPS([0, 0.05, -15]);
+    crosshair = { x: pt.x, y: pt.y };
+    fireShot(pt.x, pt.y);
+  } else if (type === 'miss') {
+    setEnemyParams(15, 25);
+    const pt = projectFPS([0.62, 0.2, -15]);
+    crosshair = { x: pt.x, y: pt.y };
+    fireShot(pt.x, pt.y);
+  } else if (type === 'dropoff') {
+    setEnemyParams(35, 10);
+    const pt = projectFPS([0, 0, -35]);
+    crosshair = { x: pt.x, y: pt.y };
+    fireShot(pt.x, pt.y);
+  } else if (type === 'side') {
+    setEnemyParams(14, 60);
+    const headVerts = getHeadWorldVerts();
+    // Aim at center of right/left visible side face
+    const sideCenter = v3.scale(v3.add(headVerts[4], headVerts[3]), 0.5);
+    const pt = projectFPS(sideCenter);
+    crosshair = { x: pt.x, y: pt.y };
+    fireShot(pt.x, pt.y);
+  }
+}
+
+function resetGodView() {
+  godYaw = DEFAULT_GOD_YAW;
+  godPitch = DEFAULT_GOD_PITCH;
+  godZoom = 1.0;
+  renderGod();
+}
+
+function clearShot() {
+  lastShot = null;
+  lastRay = null;
+  document.getElementById('shotBanner').style.display = 'none';
+  updateBottomMath();
+  render();
+}
+
+function toggleGuide(open) {
+  document.getElementById('guideModal').classList.toggle('open', open);
+}
+
+// Pointer events (supports both mouse and touchscreens)
+fpsCanvas.addEventListener('pointermove', e => {
+  const r = fpsCanvas.getBoundingClientRect();
+  crosshair = { x: e.clientX - r.left, y: e.clientY - r.top };
+  renderFPS();
+});
+fpsCanvas.addEventListener('pointerdown', e => {
+  if (e.button === 0 || e.pointerType === 'touch') {
+    const r = fpsCanvas.getBoundingClientRect();
+    crosshair = { x: e.clientX - r.left, y: e.clientY - r.top };
+    fireShot(crosshair.x, crosshair.y);
+  }
+});
+
+godCanvas.addEventListener('pointerdown', e => {
+  isGodDrag = true;
+  godCanvas.classList.add('dragging');
+  godCanvas.setPointerCapture(e.pointerId);
+  lastGodMouse = { x: e.clientX, y: e.clientY };
+});
+godCanvas.addEventListener('pointermove', e => {
+  if (!isGodDrag) return;
+  godYaw += (e.clientX - lastGodMouse.x) * 0.008;
+  godPitch = Math.max(-1.48, Math.min(1.48, godPitch + (e.clientY - lastGodMouse.y) * 0.008));
+  lastGodMouse = { x: e.clientX, y: e.clientY };
+  renderGod();
+});
+godCanvas.addEventListener('pointerup', () => {
+  isGodDrag = false;
+  godCanvas.classList.remove('dragging');
+});
+godCanvas.addEventListener('pointercancel', () => {
+  isGodDrag = false;
+  godCanvas.classList.remove('dragging');
+});
+godCanvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  godZoom = Math.max(0.55, Math.min(2.2, godZoom - e.deltaY * 0.001));
+  renderGod();
+}, { passive: false });
+
+document.getElementById('distSlider').addEventListener('input', e => {
+  enemyDist = Number(e.target.value);
+  document.getElementById('distVal').textContent = enemyDist + 'm';
+  if (lastRay) evaluateRay(lastRay, false);
+  else render();
+});
+document.getElementById('yawSlider').addEventListener('input', e => {
+  const deg = Number(e.target.value);
+  enemyYaw = deg * Math.PI / 180;
+  document.getElementById('yawVal').textContent = deg + '°';
+  if (lastRay) evaluateRay(lastRay, false);
+  else render();
+});
+
+function setProj(mode) {
+  projMode = mode;
+  document.getElementById('btnPersp').classList.toggle('active', mode === 'perspective');
+  document.getElementById('btnOrtho').classList.toggle('active', mode === 'ortho');
+  render();
+}
+function toggleAABB() {
+  showAABB = !showAABB;
+  document.getElementById('btnAABB').classList.toggle('active', showAABB);
+  render();
+}
+
+// ===== View Switcher & 12-Slide Presentation Navigation =====
+let activeView = 'slides';
+let currentSlide = 1;
+const totalSlides = 12;
+
+function buildSlideDots() {
+  const dotsEl = document.getElementById('slideDots');
+  dotsEl.innerHTML = '';
+  for (let i = 1; i <= totalSlides; i++) {
+    const b = document.createElement('button');
+    b.className = 'slide-dot' + (i === currentSlide ? ' active' : '');
+    b.textContent = String(i).padStart(2, '0');
+    b.onclick = () => goSlide(i);
+    dotsEl.appendChild(b);
+  }
+}
+
+function goSlide(n) {
+  currentSlide = Math.max(1, Math.min(totalSlides, n));
+  document.querySelectorAll('#slidesView .slide').forEach(el => {
+    el.classList.toggle('active', Number(el.dataset.slide) === currentSlide);
+  });
+  document.getElementById('slideCounter').textContent =
+    `SLIDE ${String(currentSlide).padStart(2, '0')} / ${totalSlides}`;
+  document.querySelectorAll('#slideDots .slide-dot').forEach((d, idx) => {
+    d.classList.toggle('active', idx + 1 === currentSlide);
+  });
+  if (activeView === 'slides') {
+    history.replaceState(null, '', currentSlide === 1 ? '#slides' : `#slide-${currentSlide}`);
+  }
+}
+
+function nextSlide() { if (currentSlide < totalSlides) goSlide(currentSlide + 1); }
+function prevSlide() { if (currentSlide > 1) goSlide(currentSlide - 1); }
+
+function switchView(view) {
+  activeView = view;
+  document.getElementById('slidesView').classList.toggle('active', view === 'slides');
+  document.getElementById('labView').classList.toggle('active', view === 'lab');
+  document.getElementById('tabSlides').classList.toggle('active', view === 'slides');
+  document.getElementById('tabLab').classList.toggle('active', view === 'lab');
+  if (view === 'lab') {
+    history.replaceState(null, '', '#lab');
+    requestAnimationFrame(() => resize());
+  } else {
+    history.replaceState(null, '', currentSlide === 1 ? '#slides' : `#slide-${currentSlide}`);
+  }
+}
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen?.();
+  } else {
+    document.exitFullscreen?.();
+  }
+}
+
+// Touch swipe support for slides
+let slideTouchX = null;
+const slideStageEl = document.getElementById('slideStage');
+slideStageEl.addEventListener('touchstart', e => {
+  slideTouchX = e.touches[0].clientX;
+}, { passive: true });
+slideStageEl.addEventListener('touchend', e => {
+  if (slideTouchX === null) return;
+  const dx = e.changedTouches[0].clientX - slideTouchX;
+  if (dx < -50) nextSlide();
+  else if (dx > 50) prevSlide();
+  slideTouchX = null;
+});
+
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    toggleGuide(false);
+    return;
+  }
+  if (activeView === 'slides') {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
+      e.preventDefault();
+      nextSlide();
+    } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+      e.preventDefault();
+      prevSlide();
+    } else if (e.key === 'Home') {
+      goSlide(1);
+    } else if (e.key === 'End') {
+      goSlide(totalSlides);
+    }
+  }
+});
+
+buildSlideDots();
+
+// Route initial hash (default to Slides Page 1 when opening index.html)
+(function initRoute() {
+  const hash = window.location.hash;
+  if (hash === '#lab') {
+    switchView('lab');
+  } else if (/^#slide-(\d+)$/.test(hash)) {
+    const m = hash.match(/^#slide-(\d+)$/);
+    switchView('slides');
+    goSlide(Number(m[1]));
+  } else {
+    switchView('slides');
+    goSlide(1);
+  }
+})();
+</script>
+</body>
+</html>
