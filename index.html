@@ -670,7 +670,7 @@
               <li>• <strong>$w$ 的幾何意義：</strong>$w$ 為縮放分母。正交投影最後一列為 $\begin{bmatrix}0 & 0 & 0 & 1\end{bmatrix}$（維持 $w=1$ 不縮放）；透視投影則將深度 $z$ 複製進 $w$（令 $w = z$）。</li>
               <li>• <strong>透視除法：</strong>硬體最後強制執行 $\left(\frac{x'}{w}, \frac{y'}{w}\right) = \left(\frac{x}{z}, \frac{y}{z}\right)$，深度 $z$ 越大座標除得越小，形成「近大遠小」。</li>
             </ul>
-            <div class="formula-box">▶ 核心公式：$\displaystyle \begin{bmatrix} x' \\ y' \\ z' \\ w \end{bmatrix} = M_{\text{proj}} \begin{bmatrix} x \\ y \\ z \\ 1 \end{bmatrix} \implies \begin{bmatrix} x'/w \\ y'/w \end{bmatrix}$</div>
+            <div class="formula-box">▶ 核心公式：$\displaystyle \begin{bmatrix} x' \\ y' \\ z' \\ w \end{bmatrix} = M_{\text{proj}} \begin{bmatrix} x \\ y \\ z \\ 1 \end{bmatrix} \implies \begin{bmatrix} x'/w \\ y'/w \end{bmatrix}, \quad M_{\text{proj}} = \begin{bmatrix} f & 0 & 0 & 0 \\ 0 & f & 0 & 0 \\ 0 & 0 & 1 & 0 \\ 0 & 0 & 1 & 0 \end{bmatrix}$</div>
           </div>
           <div>
             <h3 class="em">VALORANT 實戰範例：主視角頭箱縮小 vs. 左上角雷達小地圖</h3>
