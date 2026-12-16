@@ -613,9 +613,9 @@
           <div>
             <h3 class="em">VALORANT 實戰範例：準心朝向與閃光彈致盲（背閃操作）</h3>
             <ul class="slide-list">
-              <li>▸ <strong>全白判定：</strong>當 f̂ · ê ≥ cos(45°) ≈ 0.707，閃光彈位於視野正前方，觸發完整致盲（Full Blind）。</li>
-              <li>▸ <strong>半白判定：</strong>當 0 &lt; f̂ · ê &lt; 0.707，閃光彈位於螢幕邊緣餘光，致盲時間大幅縮短。</li>
-              <li>▸ <strong>職業背閃技巧：</strong>玩家快速甩滑鼠轉身使 f̂ · ê ≤ 0（夾角 ≥ 90°），閃光彈落在視線盲區，成功躲避致盲。</li>
+              <li>▸ <strong>全白判定：</strong>當 $\hat{\mathbf{f}} \cdot \hat{\mathbf{e}} \ge \cos 45^\circ \approx 0.707$，閃光彈位於視野正前方，觸發完整致盲（Full Blind）。</li>
+              <li>▸ <strong>半白判定：</strong>當 $0 &lt; \hat{\mathbf{f}} \cdot \hat{\mathbf{e}} &lt; 0.707$，閃光彈位於螢幕邊緣餘光，致盲時間大幅縮短。</li>
+              <li>▸ <strong>職業背閃技巧：</strong>玩家快速甩滑鼠轉身使 $\hat{\mathbf{f}} \cdot \hat{\mathbf{e}} \le 0$（夾角 $\ge 90^\circ$），閃光彈落在視線盲區，成功躲避致盲。</li>
             </ul>
           </div>
         </div>
@@ -670,13 +670,13 @@
               <li>• <strong>$w$ 的幾何意義：</strong>$w$ 為縮放分母。正交投影最後一列為 $\begin{bmatrix}0 & 0 & 0 & 1\end{bmatrix}$（維持 $w=1$ 不縮放）；透視投影則將深度 $z$ 複製進 $w$（令 $w = z$）。</li>
               <li>• <strong>透視除法：</strong>硬體最後強制執行 $\left(\frac{x'}{w}, \frac{y'}{w}\right) = \left(\frac{x}{z}, \frac{y}{z}\right)$，深度 $z$ 越大座標除得越小，形成「近大遠小」。</li>
             </ul>
-            <div class="formula-box">▶ 核心公式：$\displaystyle \begin{bmatrix} x' \\ y' \\ z' \\ w \end{bmatrix} = M_{\text{proj}} \begin{bmatrix} x \\ y \\ z \\ 1 \end{bmatrix} \implies \left(\frac{x'}{w},\ \frac{y'}{w}\right)$</div>
+            <div class="formula-box">▶ 核心公式：$\displaystyle \begin{bmatrix} x' \\ y' \\ z' \\ w \end{bmatrix} = M_{\text{proj}} \begin{bmatrix} x \\ y \\ z \\ 1 \end{bmatrix} \implies \begin{bmatrix} x'/w \\ y'/w \end{bmatrix}$</div>
           </div>
           <div>
             <h3 class="em">VALORANT 實戰範例：主視角頭箱縮小 vs. 左上角雷達小地圖</h3>
             <ul class="slide-list">
-              <li>▸ <strong>主畫面（透視投影）：</strong>敵人站在 30m 處的深度 z 為 10m 處的 3 倍，投影到 2D 螢幕上的頭箱邊長縮小為 1/3，符合人眼立體感。</li>
-              <li>▸ <strong>小地圖（正交投影）：</strong>直接丟棄高度維度（det(P)=0 矩陣降維不可逆），確保地圖各點位比例精準不失真。</li>
+              <li>▸ <strong>主畫面（透視投影）：</strong>敵人站在 $30\text{m}$ 處的深度 $z$ 為 $10\text{m}$ 處的 $3$ 倍，投影到 2D 螢幕上的頭箱邊長縮小為 $\frac{1}{3}$，符合人眼立體感。</li>
+              <li>▸ <strong>小地圖（正交投影）：</strong>直接丟棄高度維度（$\det(P) = 0$ 矩陣降維不可逆），確保地圖各點位比例精準不失真。</li>
             </ul>
           </div>
         </div>
@@ -811,8 +811,8 @@
           <div>
             <h3 class="em">VALORANT 實戰範例：神射（Sheriff）Hitscan 彈道發射</h3>
             <ul class="slide-list">
-              <li>▸ <strong>槍口原點 o：</strong>FPS 遊戲為確保「指哪打哪」，射線起點 o 設於玩家眼睛攝影機座標，而非右下角槍管模型。</li>
-              <li>▸ <strong>純距離意義：</strong>因 ||d̂|| = 1，參數 t 的數值即精準等於「子彈飛行的真實公尺數」，直接決定後續傷害衰減。</li>
+              <li>▸ <strong>槍口原點 $\mathbf{o}$：</strong>FPS 遊戲為確保「指哪打哪」，射線起點 $\mathbf{o}$ 設於玩家眼睛攝影機座標，而非右下角槍管模型。</li>
+              <li>▸ <strong>純距離意義：</strong>因 $\|\hat{\mathbf{d}}\| = 1$，參數 $t$ 的數值即精準等於「子彈飛行的真實公尺數」，直接決定後續傷害衰減。</li>
             </ul>
           </div>
         </div>
@@ -863,8 +863,8 @@
           <div>
             <h3 class="em">VALORANT 實戰範例：正面撞擊識別與 30m 傷害衰減計算</h3>
             <ul class="slide-list">
-              <li>▸ <strong>多面貫穿取最近：</strong>子彈貫穿頭部會碰到「臉部正面 (t₁)」與「後腦背面 (t₂)」，引擎取正面且最小正值 t₁。</li>
-              <li>▸ <strong>純距離算傷害：</strong>交點 p 求出後，飛行距離 t = (p - o) · d̂。神射 t ≤ 30m 爆頭 159 傷害（一槍斃命）；t &gt; 30m 衰減為 145 傷害。</li>
+              <li>▸ <strong>多面貫穿取最近：</strong>子彈貫穿頭部會碰到「臉部正面 ($t_1$)」與「後腦背面 ($t_2$)」，引擎取正面且最小正值 $t_1$。</li>
+              <li>▸ <strong>純距離算傷害：</strong>交點 $\mathbf{p}$ 求出後，飛行距離 $t = (\mathbf{p} - \mathbf{o}) \cdot \hat{\mathbf{d}}$。神射 $t \le 30\text{m}$ 爆頭 159 傷害（一槍斃命）；$t &gt; 30\text{m}$ 衰減為 145 傷害。</li>
             </ul>
           </div>
         </div>
@@ -923,8 +923,8 @@
           <div>
             <h3 class="em">VALORANT 實戰範例：區分「爆頭擊殺」與「擦邊空槍（Whiff）」</h3>
             <ul class="slide-list">
-              <li>▸ <strong>命中條件：</strong>必須同時滿足 0 ≤ u ≤ 1 且 0 ≤ v ≤ 1（含邊界壓線），代表落點確實位於頭部小方框內。</li>
-              <li>▸ <strong>未命中情境：</strong>若算出 u = 1.35 &gt; 1，代表子彈雖穿過臉部延伸平面，但實際上從敵人臉頰外側飛過，判定 Miss。</li>
+              <li>▸ <strong>命中條件：</strong>必須同時滿足 $0 \le u \le 1$ 且 $0 \le v \le 1$（含邊界壓線），代表落點確實位於頭部小方框內。</li>
+              <li>▸ <strong>未命中情境：</strong>若算出 $u = 1.35 &gt; 1$，代表子彈雖穿過臉部延伸平面，但實際上從敵人臉頰外側飛過，判定 Miss。</li>
             </ul>
           </div>
         </div>
@@ -960,7 +960,7 @@
     <article class="slide" data-slide="9">
       <div class="slide-top">
         <div class="slide-top-left">
-          <span class="slide-kicker">[MODULE 03 · 算力優化與延伸]</span>
+          <span class="slide-kicker">[MODULE 03 · 引擎算力優化]</span>
           <h2 class="slide-title">算力優化：AABB 粗篩 + Rᵀ 轉置矩陣轉正 OBB</h2>
         </div>
         <span class="slide-num">SLIDE 09 / 13</span>
@@ -980,7 +980,7 @@
             <h3 class="em">VALORANT 實戰範例：兩階段碰撞管線（大幅節省伺服器負載）</h3>
             <ul class="slide-list">
               <li>▸ <strong>第一階段（AABB）：</strong>準心偏離太遠連外圍大 AABB 都沒碰到，直接判定 Miss，省去所有後續運算。</li>
-              <li>▸ <strong>第二階段（Slab Method）：</strong>穿過 AABB 後將射線乘上 Rᵀ 轉入局部座標系，6 個面法向量變為標準軸，直接用單軸除法 t = (±w - o_x)/d_x 比大小完成精算。</li>
+              <li>▸ <strong>第二階段（Slab Method）：</strong>穿過 AABB 後將射線乘上 $R^T$ 轉入局部座標系，6 個面法向量變為標準軸，直接用單軸除法 $\displaystyle t = \frac{\pm w - o_x}{d_x}$ 比大小完成精算。</li>
             </ul>
           </div>
         </div>
@@ -1026,7 +1026,7 @@
             <tr><td class="col-stage">1. 向量正規化</td><td class="col-math">$\displaystyle \hat{\mathbf{d}} = \frac{\mathbf{d}}{\|\mathbf{d}\|}$</td><td>向量除以自身長度使其恆為 $1$，確保內積純粹代表角度、$t$ 純粹代表公尺距離。</td><td class="col-method">歐幾里得範數（Norm）與單位向量</td></tr>
             <tr><td class="col-stage">2. 視野與閃光判定</td><td class="col-math">$\displaystyle \hat{\mathbf{f}} \cdot \hat{\mathbf{e}} = \cos\theta$</td><td>計算視線與閃光方向之內積，直接與 $\cos 45^\circ$ 比大小，免算反三角函數。</td><td class="col-method">向量內積（Dot Product）與夾角餘弦</td></tr>
             <tr><td class="col-stage">3. 角色轉身與視角</td><td class="col-math">$\mathbf{v}' = R_y(\theta)\mathbf{v},\ R_y(\theta)=\begin{bmatrix}\cos\theta & 0 & \sin\theta \\ 0 & 1 & 0 \\ -\sin\theta & 0 & \cos\theta\end{bmatrix}$</td><td>頂點乘上 $3\times 3$ 正交旋轉矩陣，保持碰撞箱邊長與夾角不變形。</td><td class="col-method">線性變換與正交矩陣（$R^T R = I$）</td></tr>
-            <tr><td class="col-stage">4. 3D 轉 2D 透視成像</td><td class="col-math">$\begin{bmatrix}x'\\y'\\z'\\w\end{bmatrix}=M_{\text{MVP}}\begin{bmatrix}x\\y\\z\\1\end{bmatrix},\ \left(\frac{x'}{w},\frac{y'}{w}\right)$</td><td>合併平移、旋轉、投影為單一 $4\times 4$ 矩陣省算力；透視矩陣令 $w=z$ 除以 $w$ 產生近大遠小。</td><td class="col-method">齊次座標（Homogeneous Coordinates）與矩陣合成</td></tr>
+            <tr><td class="col-stage">4. 3D 轉 2D 透視成像</td><td class="col-math">$\begin{bmatrix}x'\\y'\\z'\\w\end{bmatrix}=M_{\text{MVP}}\begin{bmatrix}x\\y\\z\\1\end{bmatrix} \implies \begin{bmatrix}x'/w \\ y'/w\end{bmatrix}$</td><td>合併平移、旋轉、投影為單一 $4\times 4$ 矩陣省算力；透視矩陣令 $w=z$ 除以 $w$ 產生近大遠小。</td><td class="col-method">齊次座標（Homogeneous Coordinates）與矩陣合成</td></tr>
             <tr><td class="col-stage">5. 牆角近大遠小與角度優勢</td><td class="col-math">$\displaystyle \Delta x_{\text{暴露}} = r\left(1 - \frac{d_B}{d_A}\right)$<br>$\displaystyle \Delta x'_{\text{螢幕}} = f \cdot \frac{\Delta x_{\text{暴露}}}{d_A + d_B}$</td><td>對頂角相似三角形求遮擋寬度，搭配透視除法 $\div z$ 解釋遠牆者先見對手身體。</td><td class="col-method">相似比例幾何與透視除法深度縮放</td></tr>
             <tr><td class="col-stage">6. 正交投影（小地圖）</td><td class="col-math">$P_{\text{ortho}}\mathbf{v} = \begin{bmatrix}x \\ y \\ 0\end{bmatrix}$</td><td>直接丟棄深度 $z$ 軸（$w=1$ 不縮放），失去深度資訊且不可逆（$\det(P)=0$）。</td><td class="col-method">正交投影矩陣與降維（Rank 退化）</td></tr>
           </tbody>
@@ -2112,11 +2112,11 @@ window.addEventListener('keydown', e => {
   const svg = $('corner-v');
   if (!svg) return;
 
-  const COL_A = '#FF4655'; // 特戰紅
-  const COL_B = '#34D399'; // 翡翠綠
+  const COL_A = '#34D399'; // 翡翠綠（玩家 A：遠離牆角）
+  const COL_B = '#FF4655'; // 特戰紅（玩家 B：靠近牆角）
 
   let P, drag = null, anim = 0, first = null;
-  const init = () => ({ A: { d: 110, s: -15, dir: 1 }, B: { d: 310, s: -15, dir: -1 } });
+  const init = () => ({ A: { d: 310, s: -15, dir: -1 }, B: { d: 110, s: -15, dir: 1 } });
   const pos = p => ({ x: C.x + k * (p.dir * p.d + p.s), y: C.y + k * (-p.dir * p.d + p.s) });
 
   function blocked(a, b) {
