@@ -344,6 +344,72 @@
     .cover-title { font-size: 30px; }
     .slide-title { font-size: 19px; }
   }
+
+  /* ===== Slide 05: Corner Angle Advantage Interactive Lab ===== */
+  .corner-grid {
+    display: grid; grid-template-columns: 0.96fr 1.18fr; gap: 16px; flex: 1; min-height: 0;
+  }
+  .corner-sim-panel {
+    background: #0F1822; border: 1px solid #1E2F40; border-radius: 6px;
+    padding: 10px 14px; display: flex; flex-direction: column; justify-content: space-between;
+    gap: 7px; min-height: 0;
+  }
+  .corner-svg-wrap {
+    flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
+  }
+  #corner-v {
+    display: block; width: auto; height: 100%; max-width: 100%; max-height: 315px;
+    aspect-ratio: 1 / 1; background: #111C28; border: 1px solid #1E2F40;
+    border-radius: 6px; touch-action: none; user-select: none;
+  }
+  #corner-v .corner-p { cursor: grab; }
+  #corner-v .corner-p:active { cursor: grabbing; }
+  #corner-v text { font-size: 17px; font-weight: 700; font-family: 'Segoe UI', 'Noto Sans TC', sans-serif; }
+  #corner-status {
+    font-size: 12.5px; font-weight: 700; line-height: 1.45; min-height: 2.7em;
+    color: #F8FAFC; background: #111C28; border: 1px solid #1E2F40;
+    border-left: 3px solid var(--amber); border-radius: 4px; padding: 5px 10px;
+  }
+  .corner-btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .corner-sliders { display: flex; flex-direction: column; gap: 4px; }
+  .corner-slider-row {
+    display: grid; grid-template-columns: 7.8em 1fr 2.8em; gap: 8px; align-items: center;
+    font-size: 11.8px; color: #94A3B8;
+  }
+  .corner-slider-row input[type=range] { width: 100%; accent-color: var(--red); }
+  .corner-slider-row output {
+    text-align: right; font-family: 'Consolas', monospace; font-weight: 700; color: #38BDF8;
+  }
+  .corner-note { font-size: 11px; color: #94A3B8; line-height: 1.4; }
+  .corner-formula-panel {
+    background: #0F1822; border: 1px solid #1E2F40; border-radius: 6px;
+    padding: 12px 16px; display: flex; flex-direction: column; justify-content: space-between;
+    gap: 8px; overflow-y: auto; min-height: 0;
+  }
+  .corner-formula-panel h3 {
+    color: var(--cyan); font-size: 14.5px; font-weight: 800; margin-bottom: 5px;
+  }
+  .corner-var-list {
+    list-style: none; display: flex; flex-direction: column; gap: 3.5px;
+    font-size: 12.2px; line-height: 1.48; color: #cbd5e1;
+  }
+  .corner-var-list strong { color: #F8FAFC; font-family: 'Consolas', monospace; }
+  .corner-steps { display: flex; flex-direction: column; gap: 6px; }
+  .corner-step-title { font-size: 12.2px; font-weight: 700; color: #F8FAFC; margin-bottom: 2px; }
+  .corner-step-formula {
+    padding: 5px 10px; background: #111C28; border-left: 3px solid var(--amber);
+    border-radius: 4px; font-family: 'Consolas', monospace; font-size: 11.8px;
+    color: var(--amber); font-weight: 700; line-height: 1.4;
+  }
+  .corner-conclusion {
+    background: rgba(52, 211, 153, 0.08); border: 1px solid rgba(52, 211, 153, 0.35);
+    border-radius: 5px; padding: 7px 10px; font-size: 12px; line-height: 1.5; color: #e2e8f0;
+  }
+  .corner-conclusion b { color: var(--emerald); }
+  @media (max-width: 960px) {
+    .corner-grid { grid-template-columns: 1fr; }
+    #corner-v { max-height: 360px; width: 100%; height: auto; }
+  }
 </style>
 </head>
 <body>
@@ -354,7 +420,7 @@
     <span>遊戲畫面與技能彈道的 3D 投影判定</span>
   </div>
   <div class="top-nav-tabs">
-    <button class="nav-tab active" id="tabSlides" onclick="switchView('slides')">📑 專題簡報 (12 頁)</button>
+    <button class="nav-tab active" id="tabSlides" onclick="switchView('slides')">📑 專題簡報 (13 頁)</button>
     <button class="nav-tab lab-cta" id="tabLab" onclick="switchView('lab')">🎯 3D 互動實驗室 Demo</button>
   </div>
 </nav>
@@ -418,7 +484,7 @@
           <span class="slide-kicker">[AGENDA &amp; SCOPE]</span>
           <h2 class="slide-title">報告目錄與專題情境設定</h2>
         </div>
-        <span class="slide-num">SLIDE 02 / 12</span>
+        <span class="slide-num">SLIDE 02 / 13</span>
       </div>
       <div class="agenda-grid">
         <div class="agenda-card">
@@ -427,6 +493,7 @@
             <li>• 2D 視野與閃光彈致盲判定（正規化向量內積 cos θ）</li>
             <li>• 齊次座標 (x, y, z, w) 與透視投影矩陣（近大遠小原理）</li>
             <li>• 正交投影（小地圖）與透視投影（主視角）之矩陣對比</li>
+            <li>• 透視延伸：牆角近大遠小與交戰「角度優勢」幾何模型（互動模擬）</li>
           </ul>
         </div>
         <div class="agenda-card">
@@ -466,7 +533,7 @@
           <span class="slide-kicker">[MODULE 01 · 視野與成像]</span>
           <h2 class="slide-title">2D 視野夾角與向量內積判定</h2>
         </div>
-        <span class="slide-num">SLIDE 03 / 12</span>
+        <span class="slide-num">SLIDE 03 / 13</span>
       </div>
       <div class="slide-2col">
         <div class="slide-panel">
@@ -528,7 +595,7 @@
           <span class="slide-kicker">[MODULE 01 · 視野與成像]</span>
           <h2 class="slide-title">3D 轉 2D：齊次矩陣與透視投影原理</h2>
         </div>
-        <span class="slide-num">SLIDE 04 / 12</span>
+        <span class="slide-num">SLIDE 04 / 13</span>
       </div>
       <div class="slide-2col">
         <div class="slide-panel">
@@ -577,14 +644,94 @@
       </div>
     </article>
 
-    <!-- SLIDE 05 -->
+    <!-- SLIDE 05 (NEW: Corner Angle Advantage Interactive Model) -->
     <article class="slide" data-slide="5">
+      <div class="slide-top">
+        <div class="slide-top-left">
+          <span class="slide-kicker">[MODULE 01 · 透視投影延伸]</span>
+          <h2 class="slide-title">牆角近大遠小與交戰「角度優勢」幾何模型</h2>
+        </div>
+        <span class="slide-num">SLIDE 05 / 13</span>
+      </div>
+      <div class="corner-grid">
+        <!-- Left: Interactive SVG Top-Down Corner Simulator -->
+        <div class="corner-sim-panel">
+          <div class="corner-svg-wrap">
+            <svg id="corner-v" viewBox="0 0 600 600" aria-label="牆角俯視圖">
+              <rect id="corner-wall" x="40" y="30" width="290" height="240" fill="#263849" stroke="#38BDF8" stroke-width="2"/>
+              <text x="150" y="155" fill="#F8FAFC">牆壁</text>
+              <path d="M20 580L580 20" stroke="#FBBF24" stroke-dasharray="6 8" stroke-width="1.6" fill="none"/>
+              <g id="corner-rays"></g>
+              <circle cx="330" cy="270" r="7" fill="#FBBF24"/>
+              <text x="342" y="288" fill="#FBBF24" style="font-size:14px">牆角 C</text>
+              <g id="corner-players"></g>
+            </svg>
+          </div>
+          <div id="corner-status" aria-live="polite"></div>
+          <div class="corner-btn-row">
+            <button class="btn accent" id="corner-play">▶ 播放同步探頭</button>
+            <button class="btn" id="corner-reset">🔄 重設</button>
+            <span class="corner-note" style="margin-left:auto">可直接拖曳 A / B 圓圈</span>
+          </div>
+          <div class="corner-sliders">
+            <label class="corner-slider-row">A 離牆角距離<input id="corner-da" type="range" min="90" max="330"><output id="corner-oa"></output></label>
+            <label class="corner-slider-row">B 離牆角距離<input id="corner-db" type="range" min="90" max="330"><output id="corner-ob"></output></label>
+            <label class="corner-slider-row">雙方探頭量<input id="corner-s" type="range" min="-45" max="30"><output id="corner-os"></output></label>
+          </div>
+          <div class="corner-note">琥珀金虛線為牆角基準線（探頭量 0 為中心在線上）；實線代表看得到，粗弧線為對方可見的身體部位。</div>
+        </div>
+
+        <!-- Right: Variables, Formulas & Physical Conclusion -->
+        <div class="corner-formula-panel">
+          <div>
+            <h3>◆ 幾何變數定義（Variables）</h3>
+            <ul class="corner-var-list">
+              <li>• <strong>d_A , d_B</strong>：玩家 A（遠離牆角）與玩家 B（靠近牆角）中心到牆角之距離（d_A &gt; d_B）。</li>
+              <li>• <strong>r</strong>：玩家身體圓圈半徑（眼睛中心至最外側肩膀圓點之半身寬度）。</li>
+              <li>• <strong>x_遮擋</strong>：牆角在玩家 B 身上造成的視線遮擋寬度（紅線以內被牆壁擋住的部分）。</li>
+              <li>• <strong>Δx_暴露</strong>：玩家 B 超出綠線、實際暴露在玩家 A 視野中的身體寬度（綠點區域）。</li>
+              <li>• <strong>f , z</strong>：f 為虛擬攝影機焦距；z = d_A + d_B 為兩名玩家之間的總深度距離。</li>
+              <li>• <strong>θ_A , θ_B</strong>：實線（牆角切線）與虛線（中心視線）之夾角；夾角越小代表橫拉時越快露出身體。</li>
+            </ul>
+          </div>
+
+          <div>
+            <h3>◆ 近大遠小與角度優勢公式推導（Formulas）</h3>
+            <div class="corner-steps">
+              <div>
+                <div class="corner-step-title">1. 對頂角相似三角形（牆角遮擋寬度）</div>
+                <div class="corner-step-formula">▶ x_遮擋 / d_B = r / d_A &nbsp; ⇒ &nbsp; x_遮擋 = r · (d_B / d_A)</div>
+              </div>
+              <div>
+                <div class="corner-step-title">2. 玩家 B 實際暴露的 3D 身體寬度（d_A &gt; d_B）</div>
+                <div class="corner-step-formula">▶ Δx_暴露 = r − x_遮擋 = r · (1 − d_B / d_A) &gt; 0</div>
+              </div>
+              <div>
+                <div class="corner-step-title">3. 投影至玩家 A 2D 螢幕的像素寬度（透視除法 ÷ z）</div>
+                <div class="corner-step-formula">▶ Δx'_螢幕 = f · (Δx_暴露 / z) = f · [ r · (1 − d_B / d_A) ] / (d_A + d_B)</div>
+              </div>
+              <div>
+                <div class="corner-step-title">4. 視線切線與中心線夾角對比（雙射線模型）</div>
+                <div class="corner-step-formula">▶ tan(θ_A) ≈ [ r · (1 − d_B / d_A) ] / (d_A + d_B) &nbsp; &lt; &nbsp; tan(θ_B) = r / d_A</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="corner-conclusion">
+            <b>★ 物理結論：</b>因透視除法除以深度 z，貼牆者（B）眼中的牆角被高度放大而遮蔽視野；遠牆者（A）與牆角深度比值接近 1，故能先看見 B 暴露的身體。
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- SLIDE 06 -->
+    <article class="slide" data-slide="6">
       <div class="slide-top">
         <div class="slide-top-left">
           <span class="slide-kicker">[MODULE 02 · 射線與命中判定]</span>
           <h2 class="slide-title">開槍瞬間：2D 準心反投影成 3D 射線</h2>
         </div>
-        <span class="slide-num">SLIDE 05 / 12</span>
+        <span class="slide-num">SLIDE 06 / 13</span>
       </div>
       <div class="slide-2col">
         <div class="slide-panel">
@@ -629,14 +776,14 @@
       </div>
     </article>
 
-    <!-- SLIDE 06 -->
-    <article class="slide" data-slide="6">
+    <!-- SLIDE 07 -->
+    <article class="slide" data-slide="7">
       <div class="slide-top">
         <div class="slide-top-left">
           <span class="slide-kicker">[MODULE 02 · 射線與命中判定]</span>
           <h2 class="slide-title">外積法向量與平面求交：算出距離 t</h2>
         </div>
-        <span class="slide-num">SLIDE 06 / 12</span>
+        <span class="slide-num">SLIDE 07 / 13</span>
       </div>
       <div class="slide-2col">
         <div class="slide-panel">
@@ -689,14 +836,14 @@
       </div>
     </article>
 
-    <!-- SLIDE 07 -->
-    <article class="slide" data-slide="7">
+    <!-- SLIDE 08 -->
+    <article class="slide" data-slide="8">
       <div class="slide-top">
         <div class="slide-top-left">
           <span class="slide-kicker">[MODULE 02 · 射線與命中判定]</span>
           <h2 class="slide-title">框內邊界檢查：u, v ∈ [0, 1] 判定爆頭</h2>
         </div>
-        <span class="slide-num">SLIDE 07 / 12</span>
+        <span class="slide-num">SLIDE 08 / 13</span>
       </div>
       <div class="slide-2col">
         <div class="slide-panel">
@@ -745,14 +892,14 @@
       </div>
     </article>
 
-    <!-- SLIDE 08 -->
-    <article class="slide" data-slide="8">
+    <!-- SLIDE 09 -->
+    <article class="slide" data-slide="9">
       <div class="slide-top">
         <div class="slide-top-left">
           <span class="slide-kicker">[MODULE 03 · 算力優化與延伸]</span>
           <h2 class="slide-title">算力優化：AABB 粗篩 + Rᵀ 轉置矩陣轉正 OBB</h2>
         </div>
-        <span class="slide-num">SLIDE 08 / 12</span>
+        <span class="slide-num">SLIDE 09 / 13</span>
       </div>
       <div class="slide-2col">
         <div class="slide-panel">
@@ -792,14 +939,14 @@
       </div>
     </article>
 
-    <!-- SLIDE 09 -->
-    <article class="slide" data-slide="9">
+    <!-- SLIDE 10 -->
+    <article class="slide" data-slide="10">
       <div class="slide-top">
         <div class="slide-top-left">
           <span class="slide-kicker">[MODULE 03 · 算力優化與延伸]</span>
           <h2 class="slide-title">知識延伸：Hitscan 槍械 vs. 拋射物技能</h2>
         </div>
-        <span class="slide-num">SLIDE 09 / 12</span>
+        <span class="slide-num">SLIDE 10 / 13</span>
       </div>
       <div class="slide-2col">
         <div class="slide-panel">
@@ -843,14 +990,14 @@
       </div>
     </article>
 
-    <!-- SLIDE 10 -->
-    <article class="slide" data-slide="10">
+    <!-- SLIDE 11 -->
+    <article class="slide" data-slide="11">
       <div class="slide-top">
         <div class="slide-top-left">
           <span class="slide-kicker">[MODULE 04 · 總表與實機演示]</span>
           <h2 class="slide-title">全專案線性代數核心公式與方法總表</h2>
         </div>
-        <span class="slide-num">SLIDE 10 / 12</span>
+        <span class="slide-num">SLIDE 11 / 13</span>
       </div>
       <div class="summary-table-wrap">
         <table class="summary-table">
@@ -879,14 +1026,14 @@
       </div>
     </article>
 
-    <!-- SLIDE 11 -->
-    <article class="slide" data-slide="11">
+    <!-- SLIDE 12 -->
+    <article class="slide" data-slide="12">
       <div class="slide-top">
         <div class="slide-top-left">
           <span class="slide-kicker">[MODULE 04 · 總表與實機演示]</span>
           <h2 class="slide-title">雙視角互動實驗室 Demo 實機展示</h2>
         </div>
-        <span class="slide-num">SLIDE 11 / 12</span>
+        <span class="slide-num">SLIDE 12 / 13</span>
       </div>
       <div class="slide-2col-eq">
         <div class="slide-panel">
@@ -917,14 +1064,14 @@
       </div>
     </article>
 
-    <!-- SLIDE 12 -->
-    <article class="slide" data-slide="12">
+    <!-- SLIDE 13 -->
+    <article class="slide" data-slide="13">
       <div class="slide-top">
         <div class="slide-top-left">
           <span class="slide-kicker">[SUMMARY &amp; Q&amp;A]</span>
           <h2 class="slide-title">專題總結與核心技術問答（Q&amp;A）</h2>
         </div>
-        <span class="slide-num">SLIDE 12 / 12</span>
+        <span class="slide-num">SLIDE 13 / 13</span>
       </div>
       <div class="slide-2col" style="grid-template-columns: 0.88fr 1.35fr;">
         <div class="slide-panel">
@@ -966,7 +1113,7 @@
   <div class="slide-controls">
     <div class="slide-nav-btns">
       <button class="btn" onclick="prevSlide()">◀ 上一頁</button>
-      <span id="slideCounter" style="font-family:Consolas,monospace; font-size:12.5px; color:var(--cyan); min-width:96px; text-align:center;">SLIDE 01 / 12</span>
+      <span id="slideCounter" style="font-family:Consolas,monospace; font-size:12.5px; color:var(--cyan); min-width:96px; text-align:center;">SLIDE 01 / 13</span>
       <button class="btn" onclick="nextSlide()">下一頁 ▶</button>
     </div>
     <div class="slide-dots" id="slideDots"></div>
@@ -1824,10 +1971,10 @@ function toggleAABB() {
   render();
 }
 
-// ===== View Switcher & 12-Slide Presentation Navigation =====
+// ===== View Switcher & 13-Slide Presentation Navigation =====
 let activeView = 'slides';
 let currentSlide = 1;
-const totalSlides = 12;
+const totalSlides = 13;
 
 function buildSlideDots() {
   const dotsEl = document.getElementById('slideDots');
@@ -1881,10 +2028,14 @@ function toggleFullscreen() {
   }
 }
 
-// Touch swipe support for slides
+// Touch swipe support for slides (ignore drags inside interactive corner SVG or controls)
 let slideTouchX = null;
 const slideStageEl = document.getElementById('slideStage');
 slideStageEl.addEventListener('touchstart', e => {
+  if (e.target.closest('#corner-v, input, button')) {
+    slideTouchX = null;
+    return;
+  }
   slideTouchX = e.touches[0].clientX;
 }, { passive: true });
 slideStageEl.addEventListener('touchend', e => {
@@ -1900,6 +2051,7 @@ window.addEventListener('keydown', e => {
     toggleGuide(false);
     return;
   }
+  if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
   if (activeView === 'slides') {
     if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
       e.preventDefault();
@@ -1914,6 +2066,134 @@ window.addEventListener('keydown', e => {
     }
   }
 });
+
+// ===== Isolated Slide 05 Corner Angle Advantage Simulator =====
+(function initCornerLab() {
+  const R = 30, C = { x: 330, y: 270 }, k = Math.SQRT1_2;
+  const $ = id => document.getElementById(id);
+  const svg = $('corner-v');
+  if (!svg) return;
+
+  const COL_A = '#FF4655'; // 特戰紅
+  const COL_B = '#34D399'; // 翡翠綠
+
+  let P, drag = null, anim = 0, first = null;
+  const init = () => ({ A: { d: 110, s: -15, dir: 1 }, B: { d: 310, s: -15, dir: -1 } });
+  const pos = p => ({ x: C.x + k * (p.dir * p.d + p.s), y: C.y + k * (-p.dir * p.d + p.s) });
+
+  function blocked(a, b) {
+    let t0 = 0, t1 = 1;
+    for (const [o, e, lo, hi] of [[a.x, b.x - a.x, 40, 329.9], [a.y, b.y - a.y, 30, 269.9]]) {
+      if (!e) { if (o < lo || o > hi) return false; continue; }
+      let u = (lo - o) / e, w = (hi - o) / e;
+      if (u > w) [u, w] = [w, u];
+      t0 = Math.max(t0, u); t1 = Math.min(t1, w);
+      if (t0 > t1) return false;
+    }
+    return true;
+  }
+
+  function view(eye, t) {
+    const pts = [...Array(180)].map((_, i) => ({
+      x: t.x + R * Math.cos(i * Math.PI / 90),
+      y: t.y + R * Math.sin(i * Math.PI / 90)
+    }));
+    const vis = pts.filter(q => (q.x - t.x) * (eye.x - t.x) + (q.y - t.y) * (eye.y - t.y) > 0 && !blocked(eye, q));
+    return { vis, see: vis.length > 0 };
+  }
+
+  function draw() {
+    const q = { A: pos(P.A), B: pos(P.B) }, v = { A: view(q.A, q.B), B: view(q.B, q.A) };
+    let rays = '', pl = '';
+    for (const [me, you, col] of [['A', 'B', COL_A], ['B', 'A', COL_B]]) {
+      const o = q[me], m = v[me];
+      if (m.see) {
+        const e = m.vis[m.vis.length >> 1];
+        rays += `<path d="M${o.x} ${o.y}L${e.x} ${e.y}" stroke="${col}" stroke-width="3"/>`;
+        pl += m.vis.map(p => `<circle cx="${p.x}" cy="${p.y}" r="3" fill="${col}"/>`).join('');
+      } else {
+        rays += `<path d="M${o.x} ${o.y}L${q[you].x} ${q[you].y}" stroke="${col}" stroke-dasharray="3 7" opacity=".6"/>`;
+      }
+    }
+    for (const [n, col] of [['A', COL_A], ['B', COL_B]]) {
+      const o = q[n];
+      pl = `<g class="corner-p" data-n="${n}"><circle cx="${o.x}" cy="${o.y}" r="${R}" fill="${col}" fill-opacity=".18" stroke="${col}" stroke-width="2.2"/><circle cx="${o.x}" cy="${o.y}" r="5" fill="${col}"/><text x="${o.x + 34}" y="${o.y + 22}" fill="${col}">${n}</text></g>` + pl;
+    }
+    $('corner-rays').innerHTML = rays;
+    $('corner-players').innerHTML = pl;
+
+    const a = v.A.see, b = v.B.see;
+    let msg = a && b ? '雙方都看得到對方' : a ? '只有 A 看得到 B（A 佔優勢）' : b ? '只有 B 看得到 A（B 佔優勢）' : '雙方都看不到對方';
+    if (first) msg += `<br><span style="color:#FBBF24">本次探頭先看到的是：${first}</span>`;
+    $('corner-status').innerHTML = msg;
+
+    $('corner-da').value = P.A.d; $('corner-db').value = P.B.d;
+    $('corner-oa').value = Math.round(P.A.d); $('corner-ob').value = Math.round(P.B.d);
+    $('corner-s').value = P.A.s; $('corner-os').value = P.A.s === P.B.s ? Math.round(P.A.s) : '不同';
+    return { a, b };
+  }
+
+  const stop = () => { cancelAnimationFrame(anim); anim = 0; first = null; };
+
+  $('corner-play').onclick = () => {
+    stop();
+    let s = -45, last, hold = 0;
+    const step = t => {
+      const dt = last ? Math.min(t - last, 50) : 0;
+      last = t;
+      if (hold > 0) hold -= dt;
+      else s = Math.min(30, s + dt * 0.012);
+      P.A.s = P.B.s = s;
+      const r = draw();
+      if (!first && (r.a || r.b)) {
+        first = r.a && r.b ? '兩人同時' : r.a ? 'A' : 'B';
+        hold = 1800;
+        draw();
+      }
+      if (s < 30) anim = requestAnimationFrame(step);
+    };
+    anim = requestAnimationFrame(step);
+  };
+
+  $('corner-reset').onclick = () => { stop(); P = init(); draw(); };
+
+  for (const n of ['A', 'B']) {
+    $('corner-d' + n.toLowerCase()).oninput = e => {
+      stop();
+      P[n].d = +e.target.value;
+      draw();
+    };
+  }
+  $('corner-s').oninput = e => {
+    stop();
+    P.A.s = P.B.s = +e.target.value;
+    draw();
+  };
+
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  svg.onpointerdown = e => {
+    const g = e.target.closest('.corner-p');
+    if (g) {
+      stop();
+      drag = g.dataset.n;
+      svg.setPointerCapture(e.pointerId);
+    }
+  };
+  svg.onpointermove = e => {
+    if (!drag) return;
+    const r = svg.getBoundingClientRect();
+    const x = (e.clientX - r.left) * 600 / r.width - C.x;
+    const y = (e.clientY - r.top) * 600 / r.height - C.y;
+    const p = P[drag];
+    p.d = clamp(p.dir * k * (x - y), 90, 330);
+    p.s = clamp(k * (x + y), -60, 60);
+    draw();
+  };
+  svg.onpointerup = svg.onpointercancel = () => { drag = null; };
+
+  P = init();
+  draw();
+})();
 
 buildSlideDots();
 
