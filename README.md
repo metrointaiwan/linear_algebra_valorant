@@ -1,6 +1,6 @@
 # VALORANT 線代專題：雙視角 3D 投影與爆頭判定實驗室
 
-這是一個純前端（HTML / CSS / JavaScript + KaTeX）製作的互動式線性代數專題簡報與 3D 教學網站，開啟 `index.html` 預設顯示 **12 頁專題簡報**，並可一鍵切換至「3D 互動實驗室 Demo」，不需任何後端或編譯步驟，即可直接於本機瀏覽器開啟或部署到免費靜態網站託管服務。
+這是一個純前端（HTML / CSS / JavaScript + KaTeX）製作的互動式線性代數專題簡報與 3D 教學網站，開啟 `index.html` 預設顯示 **13 頁專題簡報**，並可一鍵切換至「3D 互動實驗室 Demo」，不需任何後端或編譯步驟，即可直接於本機瀏覽器開啟或部署到免費靜態網站託管服務。
 
 ## 核心線性代數內容導覽
 
@@ -32,7 +32,7 @@ $$\begin{bmatrix} x' \\ y' \\ z' \\ w \end{bmatrix} = M_{\text{proj}} \begin{bma
 
 > **物理結論**：因透視除法除以深度 $z$，貼牆者（$B$）眼中的牆角被高度放大而遮蔽視野；遠牆者（$A$）與牆角深度比值接近 $1$，故能先看見 $B$ 暴露的身體。
 
-### 3. 全專案線性代數核心公式與方法總表（Slide 10）
+### 3. 全專案線性代數核心公式與方法總表（Slide 10–11）
 
 | 專題階段 / 模組 | 核心數學公式 | 對應線性代數方法 |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ $$\begin{bmatrix} x' \\ y' \\ z' \\ w \end{bmatrix} = M_{\text{proj}} \begin{bma
 | 10. 動態重算 AABB | $x_{\min} = \min(v'_{ix}),\ x_{\max} = \max(v'_{ix})$ | 極值包絡與軸對齊子空間邊界 |
 | 11. OBB 轉局部座標 | $\mathbf{o}_{\text{loc}} = R^T(\mathbf{o}-\mathbf{c}),\ \hat{\mathbf{d}}_{\text{loc}} = R^T\hat{\mathbf{d}},\ t = \frac{\pm w - o_{\text{loc},x}}{\hat{d}_{\text{loc},x}}$ | 基底變換與轉置反矩陣（$R^{-1}=R^T$） |
 
-### 4. 雙視角互動實驗室 Demo（Slide 11 & 頂部切換）
+### 4. 雙視角互動實驗室 Demo（Slide 12 & 頂部切換）
 - 支援第一人稱透視／正交投影切換、動態 AABB 粗篩框，以及以 Hitbox 中心為原點近距離旋轉觀察射線 $\mathbf{p}(t) = \mathbf{o} + t\hat{\mathbf{d}}$、法向量 $\mathbf{n} = \mathbf{e}_1 \times \mathbf{e}_2$ 與 UV 落點判定。
 
 ---

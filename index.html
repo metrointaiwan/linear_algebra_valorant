@@ -304,21 +304,21 @@
   }
   .diagram-panel svg { width: 100%; height: 100%; max-height: 410px; }
 
-  .summary-table-wrap { flex: 1; overflow-y: auto; }
+  .summary-table-wrap { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
   .summary-table {
-    width: 100%; border-collapse: collapse; font-size: 12px; line-height: 1.45;
+    width: 100%; height: 100%; border-collapse: collapse; font-size: 14.5px; line-height: 1.5;
   }
   .summary-table th {
     background: #152536; color: var(--cyan); text-align: left;
-    padding: 7px 9px; border: 1px solid #23374c; font-weight: 800;
+    padding: 10px 12px; border: 1px solid #23374c; font-weight: 800; font-size: 14.5px;
   }
   .summary-table td {
-    padding: 6px 9px; border: 1px solid #1d2f42; color: #cbd5e1; vertical-align: top;
+    padding: 9px 12px; border: 1px solid #1d2f42; color: #cbd5e1; vertical-align: middle;
   }
   .summary-table tr:nth-child(even) td { background: #0f1a25; }
-  .summary-table td.col-stage { color: #f8fafc; font-weight: 700; white-space: nowrap; }
-  .summary-table td.col-math { font-family: 'Consolas', monospace; color: var(--amber); font-size: 11.5px; }
-  .summary-table td.col-method { color: var(--emerald); }
+  .summary-table td.col-stage { color: #f8fafc; font-weight: 700; white-space: nowrap; font-size: 14.5px; }
+  .summary-table td.col-math { font-family: 'Consolas', monospace; color: var(--amber); font-size: 14px; }
+  .summary-table td.col-method { color: var(--emerald); font-size: 14px; }
 
   .slide-controls {
     background: #0d1620;
@@ -341,7 +341,7 @@
   .slide-dot:hover { border-color: var(--cyan); color: #fff; }
   .slide-dot.active { background: var(--cyan); color: #07121b; border-color: var(--cyan); }
 
-  @media (max-width: 960px) {
+  @media screen and (max-width: 960px) {
     .slide { aspect-ratio: auto; min-height: auto; padding: 18px; }
     .slide-cover, .slide-2col, .slide-2col-eq, .agenda-grid { grid-template-columns: 1fr; }
     .cover-title { font-size: 30px; }
@@ -409,7 +409,7 @@
     border-radius: 5px; padding: 7px 10px; font-size: 12px; line-height: 1.5; color: #e2e8f0;
   }
   .corner-conclusion b { color: var(--emerald); }
-  @media (max-width: 960px) {
+  @media screen and (max-width: 960px) {
     .corner-grid { grid-template-columns: 1fr; }
     #corner-v { max-height: 360px; width: 100%; height: auto; }
   }
@@ -417,10 +417,64 @@
   /* KaTeX dark-theme formula polish */
   .katex { font-size: 1.03em; }
   .formula-box .katex, .corner-step-formula .katex { color: var(--amber); font-size: 1.02em; }
-  .summary-table td.col-math .katex { color: var(--amber); font-size: 0.96em; }
-  .summary-table td.col-math { line-height: 1.8; }
+  .summary-table td.col-math .katex { color: var(--amber); font-size: 1.15em; }
+  .summary-table td.col-math { line-height: 1.85; }
   .formula-box { overflow-x: auto; }
   .corner-step-formula { overflow-x: auto; padding: 6px 10px; }
+
+  /* 16:9 Dark-Theme Print / PDF Export */
+  @page {
+    size: 1280px 720px;
+    margin: 0;
+  }
+  @media print {
+    * {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    html, body {
+      width: 1280px !important;
+      height: auto !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      background: #0d1520 !important;
+      overflow: visible !important;
+    }
+    .top-nav, .slide-controls, #labView, .modal-backdrop {
+      display: none !important;
+    }
+    #slidesView {
+      display: block !important;
+      overflow: visible !important;
+      background: #0d1520 !important;
+    }
+    .slide-stage {
+      display: block !important;
+      padding: 0 !important;
+      overflow: visible !important;
+    }
+    .slide {
+      display: flex !important;
+      width: 1280px !important;
+      height: 720px !important;
+      max-width: none !important;
+      min-height: 720px !important;
+      aspect-ratio: auto !important;
+      margin: 0 !important;
+      border: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      padding: 28px 40px !important;
+      background: #0d1520 !important;
+      break-after: page;
+      page-break-after: always;
+    }
+    .slide:last-child {
+      break-after: auto;
+      page-break-after: auto;
+    }
+    .corner-formula-panel { overflow: visible !important; }
+  }
 </style>
 </head>
 <body>
@@ -431,7 +485,7 @@
     <span>遊戲畫面與技能彈道的 3D 投影判定</span>
   </div>
   <div class="top-nav-tabs">
-    <button class="nav-tab active" id="tabSlides" onclick="switchView('slides')">📑 專題簡報 (12 頁)</button>
+    <button class="nav-tab active" id="tabSlides" onclick="switchView('slides')">📑 專題簡報 (13 頁)</button>
     <button class="nav-tab lab-cta" id="tabLab" onclick="switchView('lab')">🎯 3D 互動實驗室 Demo</button>
   </div>
 </nav>
@@ -495,7 +549,7 @@
           <span class="slide-kicker">[AGENDA &amp; SCOPE]</span>
           <h2 class="slide-title">報告目錄與專題情境設定</h2>
         </div>
-        <span class="slide-num">SLIDE 02 / 12</span>
+        <span class="slide-num">SLIDE 02 / 13</span>
       </div>
       <div class="agenda-grid">
         <div class="agenda-card">
@@ -523,9 +577,9 @@
           </ul>
         </div>
         <div class="agenda-card">
-          <h3 style="color:var(--red)">MODULE 04　全專案線代總表、實機 Demo 與 Q&amp;A（Slide 10–12）</h3>
+          <h3 style="color:var(--red)">MODULE 04　全專案線代總表、實機 Demo 與 Q&amp;A（Slide 10–13）</h3>
           <ul class="slide-list">
-            <li>• 彙整 11 項核心運算公式與對應線性代數方法速查總表（含角度優勢）</li>
+            <li>• 彙整 11 項核心運算公式與對應線性代數方法速查總表（Slide 10–11，含角度優勢）</li>
             <li>• 雙視角互動實驗室實機操作（左畫面射擊、右畫面 3D 檢驗）</li>
             <li>• 核心 Q&amp;A：為何不直接把 3D 頭箱壓扁成 2D 矩形／多邊形來算？</li>
           </ul>
@@ -543,7 +597,7 @@
           <span class="slide-kicker">[MODULE 01 · 視野與成像]</span>
           <h2 class="slide-title">2D 視野夾角與向量內積判定</h2>
         </div>
-        <span class="slide-num">SLIDE 03 / 12</span>
+        <span class="slide-num">SLIDE 03 / 13</span>
       </div>
       <div class="slide-2col">
         <div class="slide-panel">
@@ -605,7 +659,7 @@
           <span class="slide-kicker">[MODULE 01 · 視野與成像]</span>
           <h2 class="slide-title">3D 轉 2D：齊次矩陣與透視投影原理</h2>
         </div>
-        <span class="slide-num">SLIDE 04 / 12</span>
+        <span class="slide-num">SLIDE 04 / 13</span>
       </div>
       <div class="slide-2col">
         <div class="slide-panel">
@@ -661,7 +715,7 @@
           <span class="slide-kicker">[MODULE 01 · 透視投影延伸]</span>
           <h2 class="slide-title">牆角近大遠小與交戰「角度優勢」幾何模型</h2>
         </div>
-        <span class="slide-num">SLIDE 05 / 12</span>
+        <span class="slide-num">SLIDE 05 / 13</span>
       </div>
       <div class="corner-grid">
         <!-- Left: Interactive SVG Top-Down Corner Simulator -->
@@ -741,7 +795,7 @@
           <span class="slide-kicker">[MODULE 02 · 射線與命中判定]</span>
           <h2 class="slide-title">開槍瞬間：2D 準心反投影成 3D 射線</h2>
         </div>
-        <span class="slide-num">SLIDE 06 / 12</span>
+        <span class="slide-num">SLIDE 06 / 13</span>
       </div>
       <div class="slide-2col">
         <div class="slide-panel">
@@ -793,7 +847,7 @@
           <span class="slide-kicker">[MODULE 02 · 射線與命中判定]</span>
           <h2 class="slide-title">外積法向量與平面求交：算出距離 t</h2>
         </div>
-        <span class="slide-num">SLIDE 07 / 12</span>
+        <span class="slide-num">SLIDE 07 / 13</span>
       </div>
       <div class="slide-2col">
         <div class="slide-panel">
@@ -853,7 +907,7 @@
           <span class="slide-kicker">[MODULE 02 · 射線與命中判定]</span>
           <h2 class="slide-title">框內邊界檢查：u, v ∈ [0, 1] 判定爆頭</h2>
         </div>
-        <span class="slide-num">SLIDE 08 / 12</span>
+        <span class="slide-num">SLIDE 08 / 13</span>
       </div>
       <div class="slide-2col">
         <div class="slide-panel">
@@ -909,7 +963,7 @@
           <span class="slide-kicker">[MODULE 03 · 算力優化與延伸]</span>
           <h2 class="slide-title">算力優化：AABB 粗篩 + Rᵀ 轉置矩陣轉正 OBB</h2>
         </div>
-        <span class="slide-num">SLIDE 09 / 12</span>
+        <span class="slide-num">SLIDE 09 / 13</span>
       </div>
       <div class="slide-2col">
         <div class="slide-panel">
@@ -954,9 +1008,9 @@
       <div class="slide-top">
         <div class="slide-top-left">
           <span class="slide-kicker">[MODULE 04 · 總表與實機演示]</span>
-          <h2 class="slide-title">全專案線性代數核心公式與方法總表</h2>
+          <h2 class="slide-title">全專案線性代數核心公式與方法總表 I：視野與投影成像</h2>
         </div>
-        <span class="slide-num">SLIDE 10 / 12</span>
+        <span class="slide-num">SLIDE 10 / 13</span>
       </div>
       <div class="summary-table-wrap">
         <table class="summary-table">
@@ -970,16 +1024,11 @@
           </thead>
           <tbody>
             <tr><td class="col-stage">1. 向量正規化</td><td class="col-math">$\displaystyle \hat{\mathbf{d}} = \frac{\mathbf{d}}{\|\mathbf{d}\|}$</td><td>向量除以自身長度使其恆為 $1$，確保內積純粹代表角度、$t$ 純粹代表公尺距離。</td><td class="col-method">歐幾里得範數（Norm）與單位向量</td></tr>
-            <tr><td class="col-stage">2. 視野與閃光判定</td><td class="col-math">$\hat{\mathbf{f}} \cdot \hat{\mathbf{e}} = \cos\theta$</td><td>計算視線與閃光方向之內積，直接與 $\cos 45^\circ$ 比大小，免算反三角函數。</td><td class="col-method">向量內積（Dot Product）與夾角餘弦</td></tr>
+            <tr><td class="col-stage">2. 視野與閃光判定</td><td class="col-math">$\displaystyle \hat{\mathbf{f}} \cdot \hat{\mathbf{e}} = \cos\theta$</td><td>計算視線與閃光方向之內積，直接與 $\cos 45^\circ$ 比大小，免算反三角函數。</td><td class="col-method">向量內積（Dot Product）與夾角餘弦</td></tr>
             <tr><td class="col-stage">3. 角色轉身與視角</td><td class="col-math">$\mathbf{v}' = R_y(\theta)\mathbf{v},\ R_y(\theta)=\begin{bmatrix}\cos\theta & 0 & \sin\theta \\ 0 & 1 & 0 \\ -\sin\theta & 0 & \cos\theta\end{bmatrix}$</td><td>頂點乘上 $3\times 3$ 正交旋轉矩陣，保持碰撞箱邊長與夾角不變形。</td><td class="col-method">線性變換與正交矩陣（$R^T R = I$）</td></tr>
             <tr><td class="col-stage">4. 3D 轉 2D 透視成像</td><td class="col-math">$\begin{bmatrix}x'\\y'\\z'\\w\end{bmatrix}=M_{\text{MVP}}\begin{bmatrix}x\\y\\z\\1\end{bmatrix},\ \left(\frac{x'}{w},\frac{y'}{w}\right)$</td><td>合併平移、旋轉、投影為單一 $4\times 4$ 矩陣省算力；透視矩陣令 $w=z$ 除以 $w$ 產生近大遠小。</td><td class="col-method">齊次座標（Homogeneous Coordinates）與矩陣合成</td></tr>
-            <tr><td class="col-stage">5. 牆角近大遠小與角度優勢</td><td class="col-math">$\displaystyle \Delta x_{\text{暴露}} = r\left(1 - \frac{d_B}{d_A}\right),\ \Delta x'_{\text{螢幕}} = f \cdot \frac{\Delta x_{\text{暴露}}}{d_A + d_B}$</td><td>對頂角相似三角形求遮擋寬度，搭配透視除法 $\div z$ 解釋遠牆者先見對手身體。</td><td class="col-method">相似比例幾何與透視除法深度縮放</td></tr>
+            <tr><td class="col-stage">5. 牆角近大遠小與角度優勢</td><td class="col-math">$\displaystyle \Delta x_{\text{暴露}} = r\left(1 - \frac{d_B}{d_A}\right)$<br>$\displaystyle \Delta x'_{\text{螢幕}} = f \cdot \frac{\Delta x_{\text{暴露}}}{d_A + d_B}$</td><td>對頂角相似三角形求遮擋寬度，搭配透視除法 $\div z$ 解釋遠牆者先見對手身體。</td><td class="col-method">相似比例幾何與透視除法深度縮放</td></tr>
             <tr><td class="col-stage">6. 正交投影（小地圖）</td><td class="col-math">$P_{\text{ortho}}\mathbf{v} = \begin{bmatrix}x \\ y \\ 0\end{bmatrix}$</td><td>直接丟棄深度 $z$ 軸（$w=1$ 不縮放），失去深度資訊且不可逆（$\det(P)=0$）。</td><td class="col-method">正交投影矩陣與降維（Rank 退化）</td></tr>
-            <tr><td class="col-stage">7. 2D 點擊反投影射線</td><td class="col-math">$\mathbf{p}(t) = \mathbf{o} + t\hat{\mathbf{d}} \quad (t \ge 0)$</td><td>螢幕 2D 準心乘上投影與視角反矩陣，還原為從攝影機 $\mathbf{o}$ 出發的 3D 參數直線。</td><td class="col-method">反矩陣運算（Inverse Matrix）與向量參數式</td></tr>
-            <tr><td class="col-stage">8. 平面法向量與求交</td><td class="col-math">$\displaystyle \mathbf{n} = \mathbf{a} \times \mathbf{b},\quad t = \frac{\mathbf{n}\cdot(\mathbf{p}_0 - \mathbf{o})}{\mathbf{n}\cdot\hat{\mathbf{d}}}$</td><td>外積求面法向量；確認 $\mathbf{n}\cdot\hat{\mathbf{d}} &lt; 0$（正面撞擊）後解出碰撞參數 $t$。</td><td class="col-method">向量外積（Cross Product）與超平面方程式</td></tr>
-            <tr><td class="col-stage">9. 框內邊界與距離</td><td class="col-math">$\displaystyle u = \frac{(\mathbf{p}-\mathbf{p}_0)\cdot\mathbf{e}_1}{\mathbf{e}_1\cdot\mathbf{e}_1} \in [0,1],\quad t = (\mathbf{p} - \mathbf{o})\cdot\hat{\mathbf{d}}$</td><td>交點相對向量投影至寬高基底驗證 $u,v \in [0,1]$；內積取純距離 $t$ 算 30m 傷害衰減。</td><td class="col-method">正交投影（Orthogonal Projection）與局部基底</td></tr>
-            <tr><td class="col-stage">10. 動態重算 AABB</td><td class="col-math">$x_{\min} = \min(v'_{ix}),\ x_{\max} = \max(v'_{ix})$</td><td>角色旋轉後取 8 頂點極值重新撐大不旋轉外框，作為第一道快速過濾粗篩。</td><td class="col-method">極值包絡與軸對齊子空間邊界</td></tr>
-            <tr><td class="col-stage">11. OBB 轉局部座標</td><td class="col-math">$\displaystyle \mathbf{o}_{\text{loc}} = R^T(\mathbf{o}-\mathbf{c}),\ \hat{\mathbf{d}}_{\text{loc}} = R^T\hat{\mathbf{d}},\ t = \frac{\pm w - o_{\text{loc},x}}{\hat{d}_{\text{loc},x}}$</td><td>利用 $R^{-1} = R^T$ 反向旋轉子彈射線，把斜 OBB 變成正 AABB 單軸除法快速求解。</td><td class="col-method">基底變換（Change of Basis）與轉置反矩陣</td></tr>
           </tbody>
         </table>
       </div>
@@ -990,9 +1039,39 @@
       <div class="slide-top">
         <div class="slide-top-left">
           <span class="slide-kicker">[MODULE 04 · 總表與實機演示]</span>
+          <h2 class="slide-title">全專案線性代數核心公式與方法總表 II：射線求交與算力優化</h2>
+        </div>
+        <span class="slide-num">SLIDE 11 / 13</span>
+      </div>
+      <div class="summary-table-wrap">
+        <table class="summary-table">
+          <thead>
+            <tr>
+              <th>專題階段 / 模組</th>
+              <th>核心數學公式</th>
+              <th>簡明計算邏輯說明</th>
+              <th>對應線性代數方法</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="col-stage">7. 2D 點擊反投影射線</td><td class="col-math">$\displaystyle \mathbf{p}(t) = \mathbf{o} + t\hat{\mathbf{d}} \quad (t \ge 0)$</td><td>螢幕 2D 準心乘上投影與視角反矩陣，還原為從攝影機 $\mathbf{o}$ 出發的 3D 參數直線。</td><td class="col-method">反矩陣運算（Inverse Matrix）與向量參數式</td></tr>
+            <tr><td class="col-stage">8. 平面法向量與求交</td><td class="col-math">$\displaystyle \mathbf{n} = \mathbf{a} \times \mathbf{b},\quad t = \frac{\mathbf{n}\cdot(\mathbf{p}_0 - \mathbf{o})}{\mathbf{n}\cdot\hat{\mathbf{d}}}$</td><td>外積求面法向量；確認 $\mathbf{n}\cdot\hat{\mathbf{d}} &lt; 0$（正面撞擊）後解出碰撞參數 $t$。</td><td class="col-method">向量外積（Cross Product）與超平面方程式</td></tr>
+            <tr><td class="col-stage">9. 框內邊界與距離</td><td class="col-math">$\displaystyle u = \frac{(\mathbf{p}-\mathbf{p}_0)\cdot\mathbf{e}_1}{\mathbf{e}_1\cdot\mathbf{e}_1} \in [0,1]$<br>$\displaystyle t = (\mathbf{p} - \mathbf{o})\cdot\hat{\mathbf{d}}$</td><td>交點相對向量投影至寬高基底驗證 $u,v \in [0,1]$；內積取純距離 $t$ 算 30m 傷害衰減。</td><td class="col-method">正交投影（Orthogonal Projection）與局部基底</td></tr>
+            <tr><td class="col-stage">10. 動態重算 AABB</td><td class="col-math">$\displaystyle x_{\min} = \min(v'_{ix}),\quad x_{\max} = \max(v'_{ix})$</td><td>角色旋轉後取 8 頂點極值重新撐大不旋轉外框，作為第一道快速過濾粗篩。</td><td class="col-method">極值包絡與軸對齊子空間邊界</td></tr>
+            <tr><td class="col-stage">11. OBB 轉局部座標</td><td class="col-math">$\displaystyle \mathbf{o}_{\text{loc}} = R^T(\mathbf{o}-\mathbf{c}),\quad \hat{\mathbf{d}}_{\text{loc}} = R^T\hat{\mathbf{d}}$<br>$\displaystyle t = \frac{\pm w - o_{\text{loc},x}}{\hat{d}_{\text{loc},x}}$</td><td>利用 $R^{-1} = R^T$ 反向旋轉子彈射線，把斜 OBB 變成正 AABB 單軸除法快速求解。</td><td class="col-method">基底變換（Change of Basis）與轉置反矩陣</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <!-- SLIDE 12 -->
+    <article class="slide" data-slide="12">
+      <div class="slide-top">
+        <div class="slide-top-left">
+          <span class="slide-kicker">[MODULE 04 · 總表與實機演示]</span>
           <h2 class="slide-title">雙視角互動實驗室 Demo 實機展示</h2>
         </div>
-        <span class="slide-num">SLIDE 11 / 12</span>
+        <span class="slide-num">SLIDE 12 / 13</span>
       </div>
       <div class="slide-2col-eq">
         <div class="slide-panel">
@@ -1023,14 +1102,14 @@
       </div>
     </article>
 
-    <!-- SLIDE 12 -->
-    <article class="slide" data-slide="12">
+    <!-- SLIDE 13 -->
+    <article class="slide" data-slide="13">
       <div class="slide-top">
         <div class="slide-top-left">
           <span class="slide-kicker">[SUMMARY &amp; Q&amp;A]</span>
           <h2 class="slide-title">專題總結與核心技術問答（Q&amp;A）</h2>
         </div>
-        <span class="slide-num">SLIDE 12 / 12</span>
+        <span class="slide-num">SLIDE 13 / 13</span>
       </div>
       <div class="slide-2col" style="grid-template-columns: 0.88fr 1.35fr;">
         <div class="slide-panel">
@@ -1072,7 +1151,7 @@
   <div class="slide-controls">
     <div class="slide-nav-btns">
       <button class="btn" onclick="prevSlide()">◀ 上一頁</button>
-      <span id="slideCounter" style="font-family:Consolas,monospace; font-size:12.5px; color:var(--cyan); min-width:96px; text-align:center;">SLIDE 01 / 12</span>
+      <span id="slideCounter" style="font-family:Consolas,monospace; font-size:12.5px; color:var(--cyan); min-width:96px; text-align:center;">SLIDE 01 / 13</span>
       <button class="btn" onclick="nextSlide()">下一頁 ▶</button>
     </div>
     <div class="slide-dots" id="slideDots"></div>
@@ -1930,10 +2009,10 @@ function toggleAABB() {
   render();
 }
 
-// ===== View Switcher & 12-Slide Presentation Navigation =====
+// ===== View Switcher & 13-Slide Presentation Navigation =====
 let activeView = 'slides';
 let currentSlide = 1;
-const totalSlides = 12;
+const totalSlides = 13;
 
 function buildSlideDots() {
   const dotsEl = document.getElementById('slideDots');
