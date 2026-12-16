@@ -9,6 +9,9 @@
 <meta property="og:description" content="互動式雙視角 3D 射線判定模擬器，線上體驗透視投影、正交投影、AABB 與 OBB 爆頭數學原理。">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%230b1219'/><path d='M12 16h12l16 24V16h12v32H40L24 24v24H12z' fill='%23ff4655'/></svg>">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 <style>
   :root {
     --bg: #0b1219;
@@ -410,6 +413,14 @@
     .corner-grid { grid-template-columns: 1fr; }
     #corner-v { max-height: 360px; width: 100%; height: auto; }
   }
+
+  /* KaTeX dark-theme formula polish */
+  .katex { font-size: 1.03em; }
+  .formula-box .katex, .corner-step-formula .katex { color: var(--amber); font-size: 1.02em; }
+  .summary-table td.col-math .katex { color: var(--amber); font-size: 0.96em; }
+  .summary-table td.col-math { line-height: 1.8; }
+  .formula-box { overflow-x: auto; }
+  .corner-step-formula { overflow-x: auto; padding: 6px 10px; }
 </style>
 </head>
 <body>
@@ -420,7 +431,7 @@
     <span>遊戲畫面與技能彈道的 3D 投影判定</span>
   </div>
   <div class="top-nav-tabs">
-    <button class="nav-tab active" id="tabSlides" onclick="switchView('slides')">📑 專題簡報 (13 頁)</button>
+    <button class="nav-tab active" id="tabSlides" onclick="switchView('slides')">📑 專題簡報 (12 頁)</button>
     <button class="nav-tab lab-cta" id="tabLab" onclick="switchView('lab')">🎯 3D 互動實驗室 Demo</button>
   </div>
 </nav>
@@ -484,38 +495,37 @@
           <span class="slide-kicker">[AGENDA &amp; SCOPE]</span>
           <h2 class="slide-title">報告目錄與專題情境設定</h2>
         </div>
-        <span class="slide-num">SLIDE 02 / 13</span>
+        <span class="slide-num">SLIDE 02 / 12</span>
       </div>
       <div class="agenda-grid">
         <div class="agenda-card">
-          <h3 style="color:var(--cyan)">MODULE 01　視野與 3D → 2D 透視成像</h3>
+          <h3 style="color:var(--cyan)">MODULE 01　視野與 3D → 2D 透視成像（Slide 03–05）</h3>
           <ul class="slide-list">
-            <li>• 2D 視野與閃光彈致盲判定（正規化向量內積 cos θ）</li>
-            <li>• 齊次座標 (x, y, z, w) 與透視投影矩陣（近大遠小原理）</li>
-            <li>• 正交投影（小地圖）與透視投影（主視角）之矩陣對比</li>
+            <li>• 2D 視野與閃光彈致盲判定（正規化向量內積 $\cos\theta$）</li>
+            <li>• 齊次座標 $(x, y, z, w)$ 與透視投影矩陣（近大遠小原理）</li>
             <li>• 透視延伸：牆角近大遠小與交戰「角度優勢」幾何模型（互動模擬）</li>
           </ul>
         </div>
         <div class="agenda-card">
-          <h3 style="color:var(--emerald)">MODULE 02　開槍反投影與 3D 頭箱命中判定</h3>
+          <h3 style="color:var(--emerald)">MODULE 02　開槍反投影與 3D 頭箱命中判定（Slide 06–08）</h3>
           <ul class="slide-list">
-            <li>• 點擊滑鼠瞬間：2D 準心反投影為 3D 參數射線 p(t) = o + t·d̂</li>
-            <li>• 外積法向量 n = a × b 與平面求交距離 t（正面撞擊與距離衰減）</li>
-            <li>• 平面內框框邊界檢查：相對向量投影比例 u, v ∈ [0, 1]</li>
+            <li>• 點擊滑鼠瞬間：2D 準心反投影為 3D 參數射線 $\mathbf{p}(t) = \mathbf{o} + t\hat{\mathbf{d}}$</li>
+            <li>• 外積法向量 $\mathbf{n} = \mathbf{a} \times \mathbf{b}$ 與平面求交距離 $t$（正面撞擊與距離衰減）</li>
+            <li>• 平面內框框邊界檢查：相對向量投影比例 $u, v \in [0, 1]$</li>
           </ul>
         </div>
         <div class="agenda-card">
-          <h3 style="color:var(--amber)">MODULE 03　引擎算力優化與技能彈道延伸</h3>
+          <h3 style="color:var(--amber)">MODULE 03　引擎算力優化（Slide 09）</h3>
           <ul class="slide-list">
             <li>• 兩階段碰撞檢測：動態重算 AABB 粗篩 + OBB 精算</li>
-            <li>• 正交旋轉矩陣逆向變換（R⁻¹ = Rᵀ）將斜 OBB 轉正免算外積</li>
-            <li>• 知識延伸：直線 Hitscan 槍械 vs. 重力拋射物與鏡射反彈</li>
+            <li>• 正交旋轉矩陣逆向變換（$R^{-1} = R^T$）將斜 OBB 轉正免算外積</li>
+            <li>• 局部座標系 Slab Method 單軸除法極速求解</li>
           </ul>
         </div>
         <div class="agenda-card">
-          <h3 style="color:var(--red)">MODULE 04　全專案線代總表、實機 Demo 與 Q&amp;A</h3>
+          <h3 style="color:var(--red)">MODULE 04　全專案線代總表、實機 Demo 與 Q&amp;A（Slide 10–12）</h3>
           <ul class="slide-list">
-            <li>• 彙整 11 項核心運算公式與對應線性代數方法速查總表</li>
+            <li>• 彙整 11 項核心運算公式與對應線性代數方法速查總表（含角度優勢）</li>
             <li>• 雙視角互動實驗室實機操作（左畫面射擊、右畫面 3D 檢驗）</li>
             <li>• 核心 Q&amp;A：為何不直接把 3D 頭箱壓扁成 2D 矩形／多邊形來算？</li>
           </ul>
@@ -533,18 +543,18 @@
           <span class="slide-kicker">[MODULE 01 · 視野與成像]</span>
           <h2 class="slide-title">2D 視野夾角與向量內積判定</h2>
         </div>
-        <span class="slide-num">SLIDE 03 / 13</span>
+        <span class="slide-num">SLIDE 03 / 12</span>
       </div>
       <div class="slide-2col">
         <div class="slide-panel">
           <div>
             <h3>◆ 核心原理：歐幾里得範數正規化與向量內積</h3>
             <ul class="slide-list">
-              <li>• <strong>向量正規化：</strong>將方向向量除以自身長度（‖v‖ = √(x²+y²+z²)），得到長度為 1 的單位向量，排除距離遠近對數值的干擾。</li>
-              <li>• <strong>內積即夾角餘弦：</strong>兩單位向量內積 f̂ · ê = cos θ。夾角 θ 越小，內積數值越接近 1；夾角大於 90° 時內積轉為負數。</li>
-              <li>• <strong>免算反三角函數：</strong>電腦無需執行高耗能的 arccos 反推角度，直接比對內積純量大小即可秒判方向關係。</li>
+              <li>• <strong>向量正規化：</strong>將方向向量除以自身長度（$\|\mathbf{v}\| = \sqrt{x^2+y^2+z^2}$），得到長度為 $1$ 的單位向量，排除距離遠近對數值的干擾。</li>
+              <li>• <strong>內積即夾角餘弦：</strong>兩單位向量內積 $\hat{\mathbf{f}} \cdot \hat{\mathbf{e}} = \cos\theta$。夾角 $\theta$ 越小，內積數值越接近 $1$；夾角大於 $90^\circ$ 時內積轉為負數。</li>
+              <li>• <strong>免算反三角函數：</strong>電腦無需執行高耗能的 $\arccos$ 反推角度，直接比對內積純量大小即可秒判方向關係。</li>
             </ul>
-            <div class="formula-box">▶ 核心公式： f̂ = f / ||f|| , &nbsp; f̂ · ê = cos(θ)</div>
+            <div class="formula-box">▶ 核心公式：$\displaystyle \hat{\mathbf{f}} = \frac{\mathbf{f}}{\|\mathbf{f}\|}, \quad \hat{\mathbf{f}} \cdot \hat{\mathbf{e}} = \cos\theta$</div>
           </div>
           <div>
             <h3 class="em">VALORANT 實戰範例：準心朝向與閃光彈致盲（背閃操作）</h3>
@@ -595,18 +605,18 @@
           <span class="slide-kicker">[MODULE 01 · 視野與成像]</span>
           <h2 class="slide-title">3D 轉 2D：齊次矩陣與透視投影原理</h2>
         </div>
-        <span class="slide-num">SLIDE 04 / 13</span>
+        <span class="slide-num">SLIDE 04 / 12</span>
       </div>
       <div class="slide-2col">
         <div class="slide-panel">
           <div>
-            <h3>◆ 核心原理：齊次座標 (x, y, z, w) 與透視除法</h3>
+            <h3>◆ 核心原理：齊次座標 $(x, y, z, w)$ 與透視除法</h3>
             <ul class="slide-list">
-              <li>• <strong>為何升維成 4 維？：</strong>3D 平移是向量加法，無法寫成 3×3 矩陣乘法；引入第 4 分量 w=1 構成齊次座標，可將移動、旋轉與投影合併為單一 4×4 矩陣（MVP），GPU 僅需一次乘法大幅省算力。</li>
-              <li>• <strong>w 的幾何意義：</strong>w 為縮放分母。正交投影最後一列為 [0,0,0,1]（維持 w=1 不縮放）；透視投影則將深度 z 複製進 w（令 w = z）。</li>
-              <li>• <strong>透視除法：</strong>硬體最後強制執行 (x'/w, y'/w) = (x/z, y/z)，深度 z 越大座標除得越小，形成「近大遠小」。</li>
+              <li>• <strong>為何升維成 4 維？：</strong>3D 平移是向量加法，無法寫成 $3\times 3$ 矩陣乘法；引入第 4 分量 $w=1$ 構成齊次座標，可將移動、旋轉與投影合併為單一 $4\times 4$ 矩陣（MVP），GPU 僅需一次乘法大幅省算力。</li>
+              <li>• <strong>$w$ 的幾何意義：</strong>$w$ 為縮放分母。正交投影最後一列為 $\begin{bmatrix}0 & 0 & 0 & 1\end{bmatrix}$（維持 $w=1$ 不縮放）；透視投影則將深度 $z$ 複製進 $w$（令 $w = z$）。</li>
+              <li>• <strong>透視除法：</strong>硬體最後強制執行 $\left(\frac{x'}{w}, \frac{y'}{w}\right) = \left(\frac{x}{z}, \frac{y}{z}\right)$，深度 $z$ 越大座標除得越小，形成「近大遠小」。</li>
             </ul>
-            <div class="formula-box">▶ 核心公式： (x', y', z', w)ᵀ = M_proj · (x, y, z, 1)ᵀ → (x'/w, y'/w)</div>
+            <div class="formula-box">▶ 核心公式：$\displaystyle \begin{bmatrix} x' \\ y' \\ z' \\ w \end{bmatrix} = M_{\text{proj}} \begin{bmatrix} x \\ y \\ z \\ 1 \end{bmatrix} \implies \left(\frac{x'}{w},\ \frac{y'}{w}\right)$</div>
           </div>
           <div>
             <h3 class="em">VALORANT 實戰範例：主視角頭箱縮小 vs. 左上角雷達小地圖</h3>
@@ -651,7 +661,7 @@
           <span class="slide-kicker">[MODULE 01 · 透視投影延伸]</span>
           <h2 class="slide-title">牆角近大遠小與交戰「角度優勢」幾何模型</h2>
         </div>
-        <span class="slide-num">SLIDE 05 / 13</span>
+        <span class="slide-num">SLIDE 05 / 12</span>
       </div>
       <div class="corner-grid">
         <!-- Left: Interactive SVG Top-Down Corner Simulator -->
@@ -686,12 +696,12 @@
           <div>
             <h3>◆ 幾何變數定義（Variables）</h3>
             <ul class="corner-var-list">
-              <li>• <strong>d_A , d_B</strong>：玩家 A（遠離牆角）與玩家 B（靠近牆角）中心到牆角之距離（d_A &gt; d_B）。</li>
-              <li>• <strong>r</strong>：玩家身體圓圈半徑（眼睛中心至最外側肩膀圓點之半身寬度）。</li>
-              <li>• <strong>x_遮擋</strong>：牆角在玩家 B 身上造成的視線遮擋寬度（紅線以內被牆壁擋住的部分）。</li>
-              <li>• <strong>Δx_暴露</strong>：玩家 B 超出綠線、實際暴露在玩家 A 視野中的身體寬度（綠點區域）。</li>
-              <li>• <strong>f , z</strong>：f 為虛擬攝影機焦距；z = d_A + d_B 為兩名玩家之間的總深度距離。</li>
-              <li>• <strong>θ_A , θ_B</strong>：實線（牆角切線）與虛線（中心視線）之夾角；夾角越小代表橫拉時越快露出身體。</li>
+              <li>• <strong>$d_A, d_B$</strong>：玩家 $A$（遠離牆角）與玩家 $B$（靠近牆角）中心到牆角之距離（$d_A &gt; d_B$）。</li>
+              <li>• <strong>$r$</strong>：玩家身體圓圈半徑（眼睛中心至最外側肩膀圓點之半身寬度）。</li>
+              <li>• <strong>$x_{\text{遮擋}}$</strong>：牆角在玩家 $B$ 身上造成的視線遮擋寬度（紅線以內被牆壁擋住的部分）。</li>
+              <li>• <strong>$\Delta x_{\text{暴露}}$</strong>：玩家 $B$ 超出綠線、實際暴露在玩家 $A$ 視野中的身體寬度（綠點區域）。</li>
+              <li>• <strong>$f, z$</strong>：$f$ 為虛擬攝影機焦距；$z = d_A + d_B$ 為兩名玩家之間的總深度距離。</li>
+              <li>• <strong>$\theta_A, \theta_B$</strong>：實線（牆角切線）與虛線（中心視線）之夾角；夾角越小代表橫拉時越快露出身體。</li>
             </ul>
           </div>
 
@@ -700,25 +710,25 @@
             <div class="corner-steps">
               <div>
                 <div class="corner-step-title">1. 對頂角相似三角形（牆角遮擋寬度）</div>
-                <div class="corner-step-formula">▶ x_遮擋 / d_B = r / d_A &nbsp; ⇒ &nbsp; x_遮擋 = r · (d_B / d_A)</div>
+                <div class="corner-step-formula">$\displaystyle \frac{x_{\text{遮擋}}}{d_B} = \frac{r}{d_A} \implies x_{\text{遮擋}} = r \cdot \frac{d_B}{d_A}$</div>
               </div>
               <div>
-                <div class="corner-step-title">2. 玩家 B 實際暴露的 3D 身體寬度（d_A &gt; d_B）</div>
-                <div class="corner-step-formula">▶ Δx_暴露 = r − x_遮擋 = r · (1 − d_B / d_A) &gt; 0</div>
+                <div class="corner-step-title">2. 玩家 $B$ 實際暴露的 3D 身體寬度（$d_A &gt; d_B$）</div>
+                <div class="corner-step-formula">$\displaystyle \Delta x_{\text{暴露}} = r - x_{\text{遮擋}} = r\left(1 - \frac{d_B}{d_A}\right) &gt; 0$</div>
               </div>
               <div>
-                <div class="corner-step-title">3. 投影至玩家 A 2D 螢幕的像素寬度（透視除法 ÷ z）</div>
-                <div class="corner-step-formula">▶ Δx'_螢幕 = f · (Δx_暴露 / z) = f · [ r · (1 − d_B / d_A) ] / (d_A + d_B)</div>
+                <div class="corner-step-title">3. 投影至玩家 $A$ 2D 螢幕的像素寬度（透視除法 $\div z$）</div>
+                <div class="corner-step-formula">$\displaystyle \Delta x'_{\text{螢幕}} = f \cdot \frac{\Delta x_{\text{暴露}}}{z} = f \cdot \frac{r\left(1 - \frac{d_B}{d_A}\right)}{d_A + d_B}$</div>
               </div>
               <div>
                 <div class="corner-step-title">4. 視線切線與中心線夾角對比（雙射線模型）</div>
-                <div class="corner-step-formula">▶ tan(θ_A) ≈ [ r · (1 − d_B / d_A) ] / (d_A + d_B) &nbsp; &lt; &nbsp; tan(θ_B) = r / d_A</div>
+                <div class="corner-step-formula">$\displaystyle \tan\theta_A \approx \frac{r\left(1 - \frac{d_B}{d_A}\right)}{d_A + d_B} &lt; \tan\theta_B = \frac{r}{d_A}$</div>
               </div>
             </div>
           </div>
 
           <div class="corner-conclusion">
-            <b>★ 物理結論：</b>因透視除法除以深度 z，貼牆者（B）眼中的牆角被高度放大而遮蔽視野；遠牆者（A）與牆角深度比值接近 1，故能先看見 B 暴露的身體。
+            <b>★ 物理結論：</b>因透視除法除以深度 $z$，貼牆者（$B$）眼中的牆角被高度放大而遮蔽視野；遠牆者（$A$）與牆角深度比值接近 $1$，故能先看見 $B$ 暴露的身體。
           </div>
         </div>
       </div>
@@ -731,18 +741,18 @@
           <span class="slide-kicker">[MODULE 02 · 射線與命中判定]</span>
           <h2 class="slide-title">開槍瞬間：2D 準心反投影成 3D 射線</h2>
         </div>
-        <span class="slide-num">SLIDE 06 / 13</span>
+        <span class="slide-num">SLIDE 06 / 12</span>
       </div>
       <div class="slide-2col">
         <div class="slide-panel">
           <div>
             <h3>◆ 核心原理：反矩陣逆向還原與直線參數式</h3>
             <ul class="slide-list">
-              <li>• <strong>點擊反投影：</strong>玩家在 2D 螢幕準心 (x_2D, y_2D) 按下左鍵時，引擎將螢幕座標正規化至 [-1, 1]，依序乘上投影反矩陣與視角反矩陣，還原出 3D 空間射線。</li>
-              <li>• <strong>點與向量的區別：</strong>單獨看 o 為固定空間座標點（位置向量）；方向向量 d̂ 經正規化後無起點，僅代表前進方向。</li>
-              <li>• <strong>時間／距離參數 t：</strong>條件 t ≥ 0 確保子彈只往槍口前方飛行（排除 t &lt; 0 的背後目標）。</li>
+              <li>• <strong>點擊反投影：</strong>玩家在 2D 螢幕準心 $(x_{\text{2D}}, y_{\text{2D}})$ 按下左鍵時，引擎將螢幕座標正規化至 $[-1, 1]$，依序乘上投影反矩陣與視角反矩陣，還原出 3D 空間射線。</li>
+              <li>• <strong>點與向量的區別：</strong>單獨看 $\mathbf{o}$ 為固定空間座標點（位置向量）；方向向量 $\hat{\mathbf{d}}$ 經正規化後無起點，僅代表前進方向。</li>
+              <li>• <strong>時間／距離參數 $t$：</strong>條件 $t \ge 0$ 確保子彈只往槍口前方飛行（排除 $t &lt; 0$ 的背後目標）。</li>
             </ul>
-            <div class="formula-box">▶ 核心公式： p(t) = o + t · d̂ &nbsp; (t ≥ 0, &nbsp; ||d̂|| = 1)</div>
+            <div class="formula-box">▶ 核心公式：$\displaystyle \mathbf{p}(t) = \mathbf{o} + t\,\hat{\mathbf{d}} \quad (t \ge 0,\ \|\hat{\mathbf{d}}\| = 1)$</div>
           </div>
           <div>
             <h3 class="em">VALORANT 實戰範例：神射（Sheriff）Hitscan 彈道發射</h3>
@@ -783,18 +793,18 @@
           <span class="slide-kicker">[MODULE 02 · 射線與命中判定]</span>
           <h2 class="slide-title">外積法向量與平面求交：算出距離 t</h2>
         </div>
-        <span class="slide-num">SLIDE 07 / 13</span>
+        <span class="slide-num">SLIDE 07 / 12</span>
       </div>
       <div class="slide-2col">
         <div class="slide-panel">
           <div>
             <h3>◆ 核心原理：向量外積與超平面方程式求交</h3>
             <ul class="slide-list">
-              <li>• <strong>外積求法向量：</strong>取頭箱某面兩條不平行邊向量 a, b，外積 n = a × b 必同時垂直於兩邊，朝向盒子外側。</li>
-              <li>• <strong>平面方程式：</strong>p₀ 為該面固定頂點，p 為平面任意點，位移向量 (p - p₀) 必與法向量垂直，故 n · (p - p₀) = 0。</li>
-              <li>• <strong>方向內積 n · d̂：</strong>n · d̂ &lt; 0 代表正面迎擊（有效）；= 0 代表平行面（分母為零跳過）；&gt; 0 代表從背面穿出。</li>
+              <li>• <strong>外積求法向量：</strong>取頭箱某面兩條不平行邊向量 $\mathbf{a}, \mathbf{b}$，外積 $\mathbf{n} = \mathbf{a} \times \mathbf{b}$ 必同時垂直於兩邊，朝向盒子外側。</li>
+              <li>• <strong>平面方程式：</strong>$\mathbf{p}_0$ 為該面固定頂點，$\mathbf{p}$ 為平面任意點，位移向量 $(\mathbf{p} - \mathbf{p}_0)$ 必與法向量垂直，故 $\mathbf{n} \cdot (\mathbf{p} - \mathbf{p}_0) = 0$。</li>
+              <li>• <strong>方向內積 $\mathbf{n} \cdot \hat{\mathbf{d}}$：</strong>$\mathbf{n} \cdot \hat{\mathbf{d}} &lt; 0$ 代表正面迎擊（有效）；$= 0$ 代表平行面（分母為零跳過）；$&gt; 0$ 代表從背面穿出。</li>
             </ul>
-            <div class="formula-box">▶ 核心公式： n = a × b , &nbsp; t = [ n · (p₀ - o) ] / ( n · d̂ ) = (p - o) · d̂</div>
+            <div class="formula-box">▶ 核心公式：$\displaystyle \mathbf{n} = \mathbf{a} \times \mathbf{b}, \quad t = \frac{\mathbf{n} \cdot (\mathbf{p}_0 - \mathbf{o})}{\mathbf{n} \cdot \hat{\mathbf{d}}} = (\mathbf{p} - \mathbf{o}) \cdot \hat{\mathbf{d}}$</div>
           </div>
           <div>
             <h3 class="em">VALORANT 實戰範例：正面撞擊識別與 30m 傷害衰減計算</h3>
@@ -843,18 +853,18 @@
           <span class="slide-kicker">[MODULE 02 · 射線與命中判定]</span>
           <h2 class="slide-title">框內邊界檢查：u, v ∈ [0, 1] 判定爆頭</h2>
         </div>
-        <span class="slide-num">SLIDE 08 / 13</span>
+        <span class="slide-num">SLIDE 08 / 12</span>
       </div>
       <div class="slide-2col">
         <div class="slide-panel">
           <div>
             <h3>◆ 核心原理：局部基底展開與正交投影比例</h3>
             <ul class="slide-list">
-              <li>• <strong>為何還需檢驗？：</strong>平面方程式 n · (p - p₀) = 0 描述的是「無限延伸的平面」，擦過耳朵旁邊的空槍也會算出交點 p。</li>
-              <li>• <strong>建立局部基底：</strong>以頭箱正面左下角 p₀ 為局部原點，寬度邊向量為 e₁，高度邊向量為 e₂。</li>
-              <li>• <strong>正交投影求比例：</strong>將相對位移向量 (p - p₀) 分別正交投影到 e₁ 與 e₂ 上，算出座標比例 u 與 v。</li>
+              <li>• <strong>為何還需檢驗？：</strong>平面方程式 $\mathbf{n} \cdot (\mathbf{p} - \mathbf{p}_0) = 0$ 描述的是「無限延伸的平面」，擦過耳朵旁邊的空槍也會算出交點 $\mathbf{p}$。</li>
+              <li>• <strong>建立局部基底：</strong>以頭箱正面左下角 $\mathbf{p}_0$ 為局部原點，寬度邊向量為 $\mathbf{e}_1$，高度邊向量為 $\mathbf{e}_2$。</li>
+              <li>• <strong>正交投影求比例：</strong>將相對位移向量 $(\mathbf{p} - \mathbf{p}_0)$ 分別正交投影到 $\mathbf{e}_1$ 與 $\mathbf{e}_2$ 上，算出座標比例 $u$ 與 $v$。</li>
             </ul>
-            <div class="formula-box">▶ 核心公式： u = (p - p₀)·e₁ / (e₁·e₁) ∈ [0, 1] , &nbsp; v = (p - p₀)·e₂ / (e₂·e₂) ∈ [0, 1]</div>
+            <div class="formula-box">▶ 核心公式：$\displaystyle u = \frac{(\mathbf{p} - \mathbf{p}_0)\cdot\mathbf{e}_1}{\mathbf{e}_1\cdot\mathbf{e}_1} \in [0, 1], \quad v = \frac{(\mathbf{p} - \mathbf{p}_0)\cdot\mathbf{e}_2}{\mathbf{e}_2\cdot\mathbf{e}_2} \in [0, 1]$</div>
           </div>
           <div>
             <h3 class="em">VALORANT 實戰範例：區分「爆頭擊殺」與「擦邊空槍（Whiff）」</h3>
@@ -899,18 +909,18 @@
           <span class="slide-kicker">[MODULE 03 · 算力優化與延伸]</span>
           <h2 class="slide-title">算力優化：AABB 粗篩 + Rᵀ 轉置矩陣轉正 OBB</h2>
         </div>
-        <span class="slide-num">SLIDE 09 / 13</span>
+        <span class="slide-num">SLIDE 09 / 12</span>
       </div>
       <div class="slide-2col">
         <div class="slide-panel">
           <div>
             <h3>◆ 核心原理：動態包圍盒與正交矩陣逆向變換</h3>
             <ul class="slide-list">
-              <li>• <strong>動態重算 AABB：</strong>敵人轉身 45° 時頭箱對角線變寬為 √2W，引擎抓取旋轉後 8 頂點極值重新撐大不旋轉 AABB 作為第一道粗篩。</li>
-              <li>• <strong>正交性質 R⁻¹ = Rᵀ：</strong>繞 Y 軸旋轉矩陣 R_y(θ) 滿足 RᵀR = I，求反矩陣完全無需高斯消去法，直接將行列轉置即可。</li>
-              <li>• <strong>逆向旋轉子彈：</strong>不轉盒子 8 頂點與 6 外積，改將射線起點 o 與方向 d̂ 乘上 Rᵀ（僅 2 次矩陣乘法），斜 OBB 瞬間變回擺正的盒子！</li>
+              <li>• <strong>動態重算 AABB：</strong>敵人轉身 $45^\circ$ 時頭箱對角線變寬為 $\sqrt{2}W$，引擎抓取旋轉後 8 頂點極值重新撐大不旋轉 AABB 作為第一道粗篩。</li>
+              <li>• <strong>正交性質 $R^{-1} = R^T$：</strong>繞 $Y$ 軸旋轉矩陣 $R_y(\theta) = \begin{bmatrix}\cos\theta & 0 & \sin\theta \\ 0 & 1 & 0 \\ -\sin\theta & 0 & \cos\theta\end{bmatrix}$ 滿足 $R^T R = I$，求反矩陣完全無需高斯消去法，直接轉置即可。</li>
+              <li>• <strong>逆向旋轉子彈：</strong>不轉盒子 8 頂點與 6 外積，改將射線起點 $\mathbf{o}$ 與方向 $\hat{\mathbf{d}}$ 乘上 $R^T$（僅 2 次矩陣乘法），斜 OBB 瞬間變回擺正的盒子！</li>
             </ul>
-            <div class="formula-box">▶ 核心公式： o_local = Rᵀ(o - c) , &nbsp; d̂_local = Rᵀd̂ , &nbsp; t = (±w - o_local,x) / d̂_local,x</div>
+            <div class="formula-box">▶ 核心公式：$\displaystyle \mathbf{o}_{\text{local}} = R^T(\mathbf{o} - \mathbf{c}), \quad \hat{\mathbf{d}}_{\text{local}} = R^T\hat{\mathbf{d}}, \quad t = \frac{\pm w - o_{\text{local}, x}}{\hat{d}_{\text{local}, x}}$</div>
           </div>
           <div>
             <h3 class="em">VALORANT 實戰範例：兩階段碰撞管線（大幅節省伺服器負載）</h3>
@@ -943,61 +953,10 @@
     <article class="slide" data-slide="10">
       <div class="slide-top">
         <div class="slide-top-left">
-          <span class="slide-kicker">[MODULE 03 · 算力優化與延伸]</span>
-          <h2 class="slide-title">知識延伸：Hitscan 槍械 vs. 拋射物技能</h2>
-        </div>
-        <span class="slide-num">SLIDE 10 / 13</span>
-      </div>
-      <div class="slide-2col">
-        <div class="slide-panel">
-          <div>
-            <h3>◆ 核心原理：直線求交（線代）vs. 拋物線步進（物理積分）</h3>
-            <ul class="slide-list">
-              <li>• <strong>Hitscan（瞬時射線）：</strong>彈道為嚴格線性直線 p(t) = o + t·d̂，開槍瞬間單幀完成所有平面求交，無飛行時間與重力下墜。</li>
-              <li>• <strong>Projectile（拋射體）：</strong>受重力加速度 g 影響，無法用單一線性方程式求交，需每幀以離散時間步長 Δt 累加位置與速度向量。</li>
-              <li>• <strong>鏡射變換（反彈）：</strong>技能撞牆反彈時，利用牆面法向量 n 減去兩倍垂直分量，求出對稱反射方向向量 r。</li>
-            </ul>
-            <div class="formula-box">▶ 核心公式： p_{k+1} = p_k + v_k Δt + ½ g Δt² , &nbsp; r = d - 2(d · n)n</div>
-          </div>
-          <div>
-            <h3 class="em">VALORANT 實戰範例：VALORANT 武器與技能實戰對照</h3>
-            <ul class="slide-list">
-              <li>▸ <strong>Hitscan 代表：</strong>神射（Sheriff）、暴徒（Vandal）、間諜（Operator）——講求競技射擊的零延遲即時回饋。</li>
-              <li>▸ <strong>拋射物代表：</strong>蘇法（Sova）偵察箭與電擊箭——可設定 1 段或 2 段牆面反彈（執行 1～2 次鏡射公式 r = d - 2(d·n)n），繞過掩體偵察敵情。</li>
-            </ul>
-          </div>
-        </div>
-        <div class="diagram-panel">
-          <svg viewBox="0 0 420 320" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <text x="210" y="24" fill="#cbd5e1" font-size="13" text-anchor="middle" font-weight="bold">Extension: Instant Hitscan vs. Parabolic Projectile</text>
-            <!-- Wall -->
-            <rect x="315" y="68" width="22" height="214" fill="rgba(56,189,248,0.12)" stroke="#38bdf8" stroke-width="2"/>
-            <text x="326" y="58" fill="#38bdf8" font-size="11.5" text-anchor="middle">Wall (Normal n)</text>
-            <!-- Hitscan straight red line -->
-            <line x1="48" y1="212" x2="315" y2="212" stroke="#ff4655" stroke-width="3"/>
-            <text x="165" y="232" fill="#ff4655" font-size="12" text-anchor="middle">Hitscan (Sheriff): p(t) = o + t·d̂</text>
-            <!-- Parabolic projectile -->
-            <path d="M48 190 Q175 95 315 128" stroke="#fbbf24" stroke-width="2.8" stroke-dasharray="7 5" fill="none"/>
-            <text x="165" y="88" fill="#fbbf24" font-size="12" text-anchor="middle">Projectile (Sova Dart): Gravity + Bounce</text>
-            <!-- Bounce reflection -->
-            <path d="M315 128 Q230 120 155 158" stroke="#34d399" stroke-width="2.6" fill="none"/>
-            <text x="215" y="150" fill="#34d399" font-size="11.5" text-anchor="middle">r = d - 2(d·n)n</text>
-            <!-- Wall normal n -->
-            <line x1="315" y1="128" x2="255" y2="128" stroke="#38bdf8" stroke-width="2.4"/>
-            <polygon points="246,128 258,123 258,133" fill="#38bdf8"/>
-          </svg>
-        </div>
-      </div>
-    </article>
-
-    <!-- SLIDE 11 -->
-    <article class="slide" data-slide="11">
-      <div class="slide-top">
-        <div class="slide-top-left">
           <span class="slide-kicker">[MODULE 04 · 總表與實機演示]</span>
           <h2 class="slide-title">全專案線性代數核心公式與方法總表</h2>
         </div>
-        <span class="slide-num">SLIDE 11 / 13</span>
+        <span class="slide-num">SLIDE 10 / 12</span>
       </div>
       <div class="summary-table-wrap">
         <table class="summary-table">
@@ -1010,39 +969,39 @@
             </tr>
           </thead>
           <tbody>
-            <tr><td class="col-stage">1. 向量正規化</td><td class="col-math">d̂ = d / ||d||</td><td>向量除以自身長度使其恆為 1，確保內積純粹代表角度、t 純粹代表公尺距離。</td><td class="col-method">歐幾里得範數（Norm）與單位向量</td></tr>
-            <tr><td class="col-stage">2. 視野與閃光判定</td><td class="col-math">f̂ · ê = cos θ</td><td>計算視線與閃光方向之內積，直接與 cos(45°) 比大小，免算反三角函數。</td><td class="col-method">向量內積（Dot Product）與夾角餘弦</td></tr>
-            <tr><td class="col-stage">3. 角色轉身與視角</td><td class="col-math">v' = R_y(θ) v</td><td>頂點乘上 3×3 正交旋轉矩陣，保持碰撞箱邊長與夾角不變形。</td><td class="col-method">線性變換與正交矩陣（RᵀR = I）</td></tr>
-            <tr><td class="col-stage">4. 3D 轉 2D 透視成像</td><td class="col-math">(x',y',z',w)ᵀ = M_MVP(x,y,z,1)ᵀ<br>(x_2D, y_2D) = (x'/w, y'/w)</td><td>合併平移、旋轉、投影為單一 4×4 矩陣省算力；透視矩陣令 w=z 除以 w 產生近大遠小。</td><td class="col-method">齊次座標（Homogeneous Coordinates）與矩陣合成</td></tr>
-            <tr><td class="col-stage">5. 正交投影（小地圖）</td><td class="col-math">P_ortho v = [x, y, 0]ᵀ</td><td>直接丟棄深度 z 軸（w=1 不縮放），失去深度資訊且不可逆（det(P)=0）。</td><td class="col-method">正交投影矩陣與降維（Rank 退化）</td></tr>
-            <tr><td class="col-stage">6. 2D 點擊反投影射線</td><td class="col-math">p(t) = o + t·d̂ &nbsp; (t ≥ 0)</td><td>螢幕 2D 準心乘上投影與視角反矩陣，還原為從攝影機 o 出發的 3D 參數直線。</td><td class="col-method">反矩陣運算（Inverse Matrix）與向量參數式</td></tr>
-            <tr><td class="col-stage">7. 平面法向量與求交</td><td class="col-math">n = a × b<br>t = [n·(p₀ - o)] / (n·d̂)</td><td>外積求面法向量；確認 n·d̂ &lt; 0（正面撞擊）後解出碰撞參數 t。</td><td class="col-method">向量外積（Cross Product）與超平面方程式</td></tr>
-            <tr><td class="col-stage">8. 框內邊界與距離</td><td class="col-math">u = (p-p₀)·e₁/(e₁·e₁) ∈ [0,1]<br>t = (p - o) · d̂</td><td>交點相對向量投影至寬高基底驗證 u,v ∈ [0,1]；內積取純距離 t 算 30m 傷害衰減。</td><td class="col-method">正交投影（Orthogonal Projection）與局部基底</td></tr>
-            <tr><td class="col-stage">9. 動態重算 AABB</td><td class="col-math">x_min = min(v'_ix), x_max = max(v'_ix)</td><td>角色旋轉後取 8 頂點極值重新撐大不旋轉外框，作為第一道快速過濾粗篩。</td><td class="col-method">極值包絡與軸對齊子空間邊界</td></tr>
-            <tr><td class="col-stage">10. OBB 轉局部座標</td><td class="col-math">o_loc = Rᵀ(o-c), d̂_loc = Rᵀd̂<br>t = (±w - o_loc,x) / d̂_loc,x</td><td>利用 R⁻¹ = Rᵀ 反向旋轉子彈射線，把斜 OBB 變成正 AABB 單軸除法快速求解。</td><td class="col-method">基底變換（Change of Basis）與轉置反矩陣</td></tr>
-            <tr><td class="col-stage">11. 延伸：拋射物反彈</td><td class="col-math">p_{k+1} = p_k + v_kΔt + ½gΔt²<br>r = d - 2(d·n)n</td><td>投擲物採離散時間步進模擬重力；撞牆時減去兩倍法向量投影分量求反射方向。</td><td class="col-method">向量線性組合與鏡射變換（Reflection）</td></tr>
+            <tr><td class="col-stage">1. 向量正規化</td><td class="col-math">$\displaystyle \hat{\mathbf{d}} = \frac{\mathbf{d}}{\|\mathbf{d}\|}$</td><td>向量除以自身長度使其恆為 $1$，確保內積純粹代表角度、$t$ 純粹代表公尺距離。</td><td class="col-method">歐幾里得範數（Norm）與單位向量</td></tr>
+            <tr><td class="col-stage">2. 視野與閃光判定</td><td class="col-math">$\hat{\mathbf{f}} \cdot \hat{\mathbf{e}} = \cos\theta$</td><td>計算視線與閃光方向之內積，直接與 $\cos 45^\circ$ 比大小，免算反三角函數。</td><td class="col-method">向量內積（Dot Product）與夾角餘弦</td></tr>
+            <tr><td class="col-stage">3. 角色轉身與視角</td><td class="col-math">$\mathbf{v}' = R_y(\theta)\mathbf{v},\ R_y(\theta)=\begin{bmatrix}\cos\theta & 0 & \sin\theta \\ 0 & 1 & 0 \\ -\sin\theta & 0 & \cos\theta\end{bmatrix}$</td><td>頂點乘上 $3\times 3$ 正交旋轉矩陣，保持碰撞箱邊長與夾角不變形。</td><td class="col-method">線性變換與正交矩陣（$R^T R = I$）</td></tr>
+            <tr><td class="col-stage">4. 3D 轉 2D 透視成像</td><td class="col-math">$\begin{bmatrix}x'\\y'\\z'\\w\end{bmatrix}=M_{\text{MVP}}\begin{bmatrix}x\\y\\z\\1\end{bmatrix},\ \left(\frac{x'}{w},\frac{y'}{w}\right)$</td><td>合併平移、旋轉、投影為單一 $4\times 4$ 矩陣省算力；透視矩陣令 $w=z$ 除以 $w$ 產生近大遠小。</td><td class="col-method">齊次座標（Homogeneous Coordinates）與矩陣合成</td></tr>
+            <tr><td class="col-stage">5. 牆角近大遠小與角度優勢</td><td class="col-math">$\displaystyle \Delta x_{\text{暴露}} = r\left(1 - \frac{d_B}{d_A}\right),\ \Delta x'_{\text{螢幕}} = f \cdot \frac{\Delta x_{\text{暴露}}}{d_A + d_B}$</td><td>對頂角相似三角形求遮擋寬度，搭配透視除法 $\div z$ 解釋遠牆者先見對手身體。</td><td class="col-method">相似比例幾何與透視除法深度縮放</td></tr>
+            <tr><td class="col-stage">6. 正交投影（小地圖）</td><td class="col-math">$P_{\text{ortho}}\mathbf{v} = \begin{bmatrix}x \\ y \\ 0\end{bmatrix}$</td><td>直接丟棄深度 $z$ 軸（$w=1$ 不縮放），失去深度資訊且不可逆（$\det(P)=0$）。</td><td class="col-method">正交投影矩陣與降維（Rank 退化）</td></tr>
+            <tr><td class="col-stage">7. 2D 點擊反投影射線</td><td class="col-math">$\mathbf{p}(t) = \mathbf{o} + t\hat{\mathbf{d}} \quad (t \ge 0)$</td><td>螢幕 2D 準心乘上投影與視角反矩陣，還原為從攝影機 $\mathbf{o}$ 出發的 3D 參數直線。</td><td class="col-method">反矩陣運算（Inverse Matrix）與向量參數式</td></tr>
+            <tr><td class="col-stage">8. 平面法向量與求交</td><td class="col-math">$\displaystyle \mathbf{n} = \mathbf{a} \times \mathbf{b},\quad t = \frac{\mathbf{n}\cdot(\mathbf{p}_0 - \mathbf{o})}{\mathbf{n}\cdot\hat{\mathbf{d}}}$</td><td>外積求面法向量；確認 $\mathbf{n}\cdot\hat{\mathbf{d}} &lt; 0$（正面撞擊）後解出碰撞參數 $t$。</td><td class="col-method">向量外積（Cross Product）與超平面方程式</td></tr>
+            <tr><td class="col-stage">9. 框內邊界與距離</td><td class="col-math">$\displaystyle u = \frac{(\mathbf{p}-\mathbf{p}_0)\cdot\mathbf{e}_1}{\mathbf{e}_1\cdot\mathbf{e}_1} \in [0,1],\quad t = (\mathbf{p} - \mathbf{o})\cdot\hat{\mathbf{d}}$</td><td>交點相對向量投影至寬高基底驗證 $u,v \in [0,1]$；內積取純距離 $t$ 算 30m 傷害衰減。</td><td class="col-method">正交投影（Orthogonal Projection）與局部基底</td></tr>
+            <tr><td class="col-stage">10. 動態重算 AABB</td><td class="col-math">$x_{\min} = \min(v'_{ix}),\ x_{\max} = \max(v'_{ix})$</td><td>角色旋轉後取 8 頂點極值重新撐大不旋轉外框，作為第一道快速過濾粗篩。</td><td class="col-method">極值包絡與軸對齊子空間邊界</td></tr>
+            <tr><td class="col-stage">11. OBB 轉局部座標</td><td class="col-math">$\displaystyle \mathbf{o}_{\text{loc}} = R^T(\mathbf{o}-\mathbf{c}),\ \hat{\mathbf{d}}_{\text{loc}} = R^T\hat{\mathbf{d}},\ t = \frac{\pm w - o_{\text{loc},x}}{\hat{d}_{\text{loc},x}}$</td><td>利用 $R^{-1} = R^T$ 反向旋轉子彈射線，把斜 OBB 變成正 AABB 單軸除法快速求解。</td><td class="col-method">基底變換（Change of Basis）與轉置反矩陣</td></tr>
           </tbody>
         </table>
       </div>
     </article>
 
-    <!-- SLIDE 12 -->
-    <article class="slide" data-slide="12">
+    <!-- SLIDE 11 -->
+    <article class="slide" data-slide="11">
       <div class="slide-top">
         <div class="slide-top-left">
           <span class="slide-kicker">[MODULE 04 · 總表與實機演示]</span>
           <h2 class="slide-title">雙視角互動實驗室 Demo 實機展示</h2>
         </div>
-        <span class="slide-num">SLIDE 12 / 13</span>
+        <span class="slide-num">SLIDE 11 / 12</span>
       </div>
       <div class="slide-2col-eq">
         <div class="slide-panel">
           <div>
             <h3>左半視角｜玩家第一人稱螢幕（3D → 2D）</h3>
             <ul class="slide-list">
-              <li>• <strong>透視縮放驗證：</strong>拉動距離滑桿（8m ~ 40m），即時觀察除以深度 w=z 如何讓遠處紅色 Headbox 等比例縮小。</li>
+              <li>• <strong>透視縮放驗證：</strong>拉動距離滑桿（8m ~ 40m），即時觀察除以深度 $w=z$ 如何讓遠處紅色 Headbox 等比例縮小。</li>
               <li>• <strong>正交投影對照：</strong>一鍵切換至正交投影模式，直觀體驗移除近大遠小後對射擊距離感的破壞。</li>
-              <li>• <strong>動態 AABB 粗篩框：</strong>開啟黃色虛線 AABB 框，轉動敵人角度 θ 時可見外包框隨對角線自動撐大包覆 OBB。</li>
+              <li>• <strong>動態 AABB 粗篩框：</strong>開啟黃色虛線 AABB 框，轉動敵人角度 $\theta$ 時可見外包框隨對角線自動撐大包覆 OBB。</li>
               <li>• <strong>準心瞄準開槍：</strong>移動準心至紅色頭箱內或擦邊處點擊左鍵，即時觸發神射距離衰減傷害判定（-159 / -145）。</li>
             </ul>
           </div>
@@ -1051,9 +1010,9 @@
           <div>
             <h3 class="em" style="margin-top:0">右半視角｜上帝視角 3D 空間檢驗（2D → 3D）</h3>
             <ul class="slide-list">
-              <li>▸ <strong>3D 彈道與法向量：</strong>以 Hitbox 為原點近距觀察，開槍瞬間同步繪製射線 p(t)=o+td̂、綠色外積法向量 n 以及灰色虛線延伸無限大平面。</li>
+              <li>▸ <strong>3D 彈道與法向量：</strong>以 Hitbox 為原點近距觀察，開槍瞬間同步繪製射線 $\mathbf{p}(t)=\mathbf{o}+t\hat{\mathbf{d}}$、綠色外積法向量 $\mathbf{n}$ 以及灰色虛線延伸無限大平面。</li>
               <li>▸ <strong>擦邊空槍視覺化：</strong>當瞄準頭箱外側點擊時，右畫面清楚顯示射線穿過延伸平面並擦過頭箱之外。</li>
-              <li>▸ <strong>UV 落點框即時判讀：</strong>底部儀表板同步計算 (u, v) 投影比例並在 [0,1]×[0,1] 方框內標記彈著點（綠點命中、紅點出界）。</li>
+              <li>▸ <strong>UV 落點框即時判讀：</strong>底部儀表板同步計算 $(u, v)$ 投影比例並在 $[0,1]\times[0,1]$ 方框內標記彈著點（綠點命中、紅點出界）。</li>
               <li>▸ <strong>多角度自由旋轉：</strong>按住右畫面左鍵拖曳可自由旋轉上帝視角（Yaw / Pitch），射線與法向量同步隨方框旋轉檢視。</li>
             </ul>
           </div>
@@ -1064,14 +1023,14 @@
       </div>
     </article>
 
-    <!-- SLIDE 13 -->
-    <article class="slide" data-slide="13">
+    <!-- SLIDE 12 -->
+    <article class="slide" data-slide="12">
       <div class="slide-top">
         <div class="slide-top-left">
           <span class="slide-kicker">[SUMMARY &amp; Q&amp;A]</span>
           <h2 class="slide-title">專題總結與核心技術問答（Q&amp;A）</h2>
         </div>
-        <span class="slide-num">SLIDE 13 / 13</span>
+        <span class="slide-num">SLIDE 12 / 12</span>
       </div>
       <div class="slide-2col" style="grid-template-columns: 0.88fr 1.35fr;">
         <div class="slide-panel">
@@ -1080,15 +1039,15 @@
             <div style="margin-top:14px; display:flex; flex-direction:column; gap:14px;">
               <div>
                 <div style="color:var(--emerald); font-weight:800; font-size:14.5px; margin-bottom:4px;">01 齊次與正交矩陣</div>
-                <p style="font-size:13.5px; color:#cbd5e1; line-height:1.6;">以 4×4 齊次座標與透視除法建構近大遠小的 3D 視野；以正交旋轉矩陣保證角色轉身不變形。</p>
+                <p style="font-size:13.5px; color:#cbd5e1; line-height:1.6;">以 $4\times 4$ 齊次座標與透視除法建構近大遠小的 3D 視野與牆角角度優勢；以正交旋轉矩陣保證角色轉身不變形。</p>
               </div>
               <div>
                 <div style="color:var(--emerald); font-weight:800; font-size:14.5px; margin-bottom:4px;">02 內積與外積求交</div>
-                <p style="font-size:13.5px; color:#cbd5e1; line-height:1.6;">用內積秒判視野夾角、距離衰減與框內投影 (u, v)；用外積求出表面法向量精準定位撞擊面。</p>
+                <p style="font-size:13.5px; color:#cbd5e1; line-height:1.6;">用內積秒判視野夾角、距離衰減與框內投影 $(u, v)$；用外積求出表面法向量精準定位撞擊面。</p>
               </div>
               <div>
                 <div style="color:var(--emerald); font-weight:800; font-size:14.5px; margin-bottom:4px;">03 基底轉換省算力</div>
-                <p style="font-size:13.5px; color:#cbd5e1; line-height:1.6;">透過 AABB 粗篩與 Rᵀ 逆向旋轉子彈，將複雜三維斜面問題化簡為極速單軸除法。</p>
+                <p style="font-size:13.5px; color:#cbd5e1; line-height:1.6;">透過 AABB 粗篩與 $R^T$ 逆向旋轉子彈，將複雜三維斜面問題化簡為極速單軸除法。</p>
               </div>
             </div>
           </div>
@@ -1099,8 +1058,8 @@
             <p style="font-size:13px; color:#cbd5e1; margin-bottom:10px;">若直接將 3D Headbox 投影成 2D 平面判斷準心是否落在框內，在競技射擊遊戲中會面臨四大致命限制：</p>
             <ul class="slide-list" style="gap:9px; font-size:13px;">
               <li><strong style="color:var(--cyan)">1. 斜看會變成「不規則六邊形」，算起來反而更慢</strong><br>唯有正視立方體才是矩形；一旦敵人側身或有高低差，8 個頂點投影後會形成外圍 6 點的不規則六邊形。引擎必須先投影全部 8 點、再跑凸包演算法（Convex Hull）求邊界，運算量遠高於 3D 局部座標單軸除法。</li>
-              <li><strong style="color:var(--cyan)">2. 失去深度資訊 z，無法判斷牆壁遮擋與距離衰減</strong><br>壓扁成 2D 後深度消失，若敵人躲在牆壁或箱子後方，2D 多邊形依然在準心正中央。唯有保留 3D 距離 t 才能比較 t_wall 與 t_head 判定穿牆減傷，並計算神射超過 30m 的傷害衰減。</li>
-              <li><strong style="color:var(--cyan)">3. 遺失各表面的法向量 n，無法生成特效與反彈</strong><br>壓成單一平面後正臉與側臉重疊，法向量全部指向攝影機，系統無法區分擊中正面或側面以噴出正確方向火花，也無法支援技能反射計算。</li>
+              <li><strong style="color:var(--cyan)">2. 失去深度資訊 $z$，無法判斷牆壁遮擋與距離衰減</strong><br>壓扁成 2D 後深度消失，若敵人躲在牆壁或箱子後方，2D 多邊形依然在準心正中央。唯有保留 3D 距離 $t$ 才能比較 $t_{\text{wall}}$ 與 $t_{\text{head}}$ 判定穿牆減傷，並計算神射超過 30m 的傷害衰減。</li>
+              <li><strong style="color:var(--cyan)">3. 遺失各表面的法向量 $\mathbf{n}$，無法生成受擊方向特效</strong><br>壓成單一平面後正臉與側臉重疊，法向量全部指向攝影機，系統無法區分擊中正面或側面以噴出正確方向火花。</li>
               <li><strong style="color:var(--cyan)">4. 多人連線伺服器無法針對「每個視角」個別壓扁</strong><br>防作弊判定皆在中央伺服器進行，一場 10 人對戰有 10 個不同視角。伺服器在 3D 世界只維護唯一一組客觀 3D OBB 頭箱供所有射線求交，才是最省算力的架構。</li>
             </ul>
           </div>
@@ -1113,7 +1072,7 @@
   <div class="slide-controls">
     <div class="slide-nav-btns">
       <button class="btn" onclick="prevSlide()">◀ 上一頁</button>
-      <span id="slideCounter" style="font-family:Consolas,monospace; font-size:12.5px; color:var(--cyan); min-width:96px; text-align:center;">SLIDE 01 / 13</span>
+      <span id="slideCounter" style="font-family:Consolas,monospace; font-size:12.5px; color:var(--cyan); min-width:96px; text-align:center;">SLIDE 01 / 12</span>
       <button class="btn" onclick="nextSlide()">下一頁 ▶</button>
     </div>
     <div class="slide-dots" id="slideDots"></div>
@@ -1971,10 +1930,10 @@ function toggleAABB() {
   render();
 }
 
-// ===== View Switcher & 13-Slide Presentation Navigation =====
+// ===== View Switcher & 12-Slide Presentation Navigation =====
 let activeView = 'slides';
 let currentSlide = 1;
-const totalSlides = 13;
+const totalSlides = 12;
 
 function buildSlideDots() {
   const dotsEl = document.getElementById('slideDots');
@@ -2211,6 +2170,19 @@ buildSlideDots();
     goSlide(1);
   }
 })();
+
+// Render all KaTeX formulas (standard stacked fractions & bmatrix)
+window.addEventListener('DOMContentLoaded', () => {
+  if (typeof renderMathInElement === 'function') {
+    renderMathInElement(document.body, {
+      delimiters: [
+        { left: '$$', right: '$$', display: true },
+        { left: '$', right: '$', display: false }
+      ],
+      throwOnError: false
+    });
+  }
+});
 </script>
 </body>
 </html>
